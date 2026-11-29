@@ -27,6 +27,12 @@
 | `memory.store` | SQLite FTS5 + Markdown facts, three tiers | Vector search |
 | `autonomy.controller` | Risk classification, ask-once learning, silent mode, proactive permissions | Override a policy DENY |
 | `cost.budget` | Daily spend ledger, free-first routing, hard limit | Silently upgrade to a paid provider |
+| `core.Jarvis` | One turn end-to-end: route, engine, policy, approval, memory, voice | Reimplement an agent loop |
+| `router` | Fast path / workflow / engine decision | Call tools |
+| `workflows.engine` | Deterministic named protocols with risk-labelled steps | Improvise plans |
+| `mcp.client` | stdio MCP discovery and policy-gated tool calls | Bypass policy |
+| `computer_use.controller` | Delegate pointer/keyboard to MCP with approval | Inject synthetic input unchecked |
+| `proactivity.scheduler` | Daily routines, quiet hours, idempotent runs | Interrupt constantly |
 | `bridge.server` | Loopback HTTP endpoints, host check, CORS | Expose to LAN |
 
 ## Message flow (one turn)

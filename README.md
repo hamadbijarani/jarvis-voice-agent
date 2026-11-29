@@ -31,14 +31,19 @@ This repository currently contains the **implementation skeleton**: configuratio
 | Plan & docs | Done |
 | Config templates | Done |
 | Voice layer (interfaces + routing) | Done (adapters are stubs where a paid/local service is required) |
-| Engine adapters (Claude Code, OpenCode ACP) | Scaffolded |
+| Engine adapters (Claude Code, OpenCode ACP, generic CLI for Codex/Gemini/Hermes/Goose) | Done |
 | Safety / policy / approvals | Done |
 | Autonomy / behaviour learning | Scaffolded (Phase 5.5) |
 | Cost guard / free-first routing | Scaffolded (Phase 5.5) |
 | Desktop app (Tauri 2 + React/TS) | Scaffolded (Phase 5.6, not built) |
 | Memory (SQLite FTS5) | Done |
-| Bridge (loopback HTTP) | Scaffolded |
-| CLI | Done |
+| Orchestration core (`core.py`) | Done |
+| Workflows / protocols | Done |
+| MCP client + computer-use control | Done (server install still external) |
+| Audio I/O + wake word | Done (optional dependencies) |
+| Scheduler / routines | Done |
+| Bridge (loopback HTTP) | Done (`/message`, `/speak`, `/voice`, `/routines`) |
+| CLI | Done (`status`, `turn`, `voice`, `setup`, `doctor`, `workflow`, `routine`, `run`) |
 | Tests | Not written / not run (per request) |
 
 ## Desktop app

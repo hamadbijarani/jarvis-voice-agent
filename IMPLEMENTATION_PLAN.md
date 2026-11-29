@@ -146,12 +146,26 @@ tests/README.md
 
 **Acceptance:** measured numbers, no regressions in safety tests, cost tracked per turn.
 
+### Phase 7 — Complete implementation pass (done in this repository)
+- [x] `core.py` orchestration: fast path → workflow → engine → policy → autonomy → memory → voice, with pending spoken approvals.
+- [x] Provider-neutral engine registry: Claude Code, OpenCode, and generic CLI adapter for Codex, Gemini CLI, Hermes, Goose and user-added CLIs.
+- [x] `router.py` + `workflows/`: deterministic protocols with risk-labelled steps and approval gates.
+- [x] `mcp/client.py`: stdio MCP JSON-RPC client with tool discovery and policy-gated calls; `mcp-servers.example.json`.
+- [x] `computer_use/`: accessibility-first control delegated to MCP, never implemented in-app.
+- [x] `voice/audio.py` + `voice/wake.py`: microphone capture, playback and wake-word/voice-activity entry.
+- [x] `proactivity/scheduler.py`: daily routines with quiet hours and an idempotent run ledger.
+- [x] Loopback bridge delegates to the core and adds `/voice` and `/routines` endpoints.
+- [x] CLI expanded: `turn`, `voice`, `setup`, `doctor`, `workflow`, `routine`.
+- [ ] Real installs/builds, machine-level permission grants, native audio tests and eval suites remain external.
+
+**Acceptance:** a single `jarvis run` starts the full pipeline; a text or voice turn reaches the selected agent and returns spoken output; risky actions pause for approval; cost and decisions are logged.
+
 ## 4. Cost and billing note
 
 Headless `claude -p` / Agent SDK usage is billed from a **separate monthly agent credit** (Pro $20 / Max 5× $100 / Max 20× $200, standard API rates, overflow off by default) since 2026-06-15. Interactive typing stays on the flat plan. Two modes:
 
-- `engine.mode = "headless"` (default in config) — full voice loop, metered.
-- `engine.mode = "hook"` — voice loop as a `Stop` hook on a live interactive session, flat-plan usage. Lower convenience, no separate credit burn.
+- `engine.mode = "hook"` (**default in config**) — voice loop on a live interactive session, flat-plan usage.
+- `engine.mode = "headless"` — full voice loop via Agent SDK / `claude -p`, metered from the separate monthly agent credit. Opt in only when the extra convenience is worth the cost.
 
 ## 5. Risks and mitigations
 

@@ -1,0 +1,17 @@
+{
+  "quiet_hours": { "start": "22:30", "end": "07:00" },
+  "routines": [
+    {
+      "id": "morning_briefing",
+      "at": "08:00",
+      "prompt": "Run the morning briefing protocol in English.",
+      "enabled": true
+    },
+    {
+      "id": "evening_shutdown_check",
+      "at": "21:30",
+      "prompt": "Check open applications and remind me about tomorrow's first meeting.",
+      "enabled": false
+    }
+  ]
+}

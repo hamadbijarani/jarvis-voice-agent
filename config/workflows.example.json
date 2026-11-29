@@ -1,0 +1,28 @@
+{
+  "workflows": [
+    {
+      "id": "system_check",
+      "phrases": ["run diagnostics", "system check", "check all systems"],
+      "steps": [
+        { "tool": "shell", "arguments": { "command": "uname -a" }, "risk": "low" },
+        { "tool": "memory.search", "arguments": { "query": "preferences" }, "risk": "low" }
+      ]
+    },
+    {
+      "id": "morning_briefing",
+      "phrases": ["morning briefing", "brief me", "good morning"],
+      "steps": [
+        { "tool": "calendar.events", "arguments": {}, "risk": "low" },
+        { "tool": "web.weather", "arguments": {}, "risk": "low" },
+        { "tool": "memory.search", "arguments": { "query": "today" }, "risk": "low" }
+      ]
+    },
+    {
+      "id": "secure_shutdown",
+      "phrases": ["shut down the system", "power off", "goodbye system"],
+      "steps": [
+        { "tool": "power.shutdown", "arguments": {}, "risk": "high" }
+      ]
+    }
+  ]
+}

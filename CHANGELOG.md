@@ -15,6 +15,24 @@ Format used for each entry:
 
 ## [Unreleased]
 
+### 2026-11-29 — Complete implementation pass (core orchestration and all remaining layers)
+- **Requested:** begin implementing the project completely, using all prior research and decisions.
+- **Changed:**
+  - `src/jarvis/core.py` — new `Jarvis` orchestrator: fast path → workflow → selected engine → policy decisions → autonomy/approval → memory → spoken output; pending spoken approvals with `yes`/`details`/deny-and-steer; budget gate; audit; routine runner; bridge runner; shutdown.
+  - `src/jarvis/engine/generic_cli.py` — new provider-neutral headless adapter using the agent registry; `engine/__init__.py` now builds Claude Code, OpenCode ACP or any registered CLI (Codex, Gemini CLI, Hermes, Goose…).
+  - `src/jarvis/router.py` — new intent router (fast path / workflow / engine).
+  - `src/jarvis/workflows/` + `config/workflows.example.json` — deterministic, risk-labelled protocols with approval gates.
+  - `src/jarvis/mcp/` + `config/mcp-servers.example.json` — stdio MCP JSON-RPC client with tool discovery and policy-gated calls.
+  - `src/jarvis/computer_use/` — accessibility-first pointer/keyboard control delegated to MCP, always approval-gated.
+  - `src/jarvis/proactivity/` + `config/routines.example.json` — daily routines, quiet hours and an idempotent run ledger.
+  - `src/jarvis/voice/audio.py`, `src/jarvis/voice/wake.py` — microphone capture/playback and wake-word/VAD entry with guarded optional dependencies.
+  - `src/jarvis/bridge/server.py` — rewritten to delegate to `Jarvis`; added `/voice` and `/routines` endpoints.
+  - `src/jarvis/cli.py` — expanded with `turn`, `voice`, `setup`, `doctor`, `workflow`, `routine`.
+  - `IMPLEMENTATION_PLAN.md` — Phase 7 records what is now implemented; corrected the default engine mode note to `hook`.
+- **Notes:**
+  - Real installs/builds, OS permission grants, native audio tests and eval suites remain external; nothing was installed, built or tested here.
+  - The policy gate controls requests and approvals; final tool enforcement still depends on each CLI's own permission settings / hooks.
+
 ### 2026-11-29 — Provider-neutral agent login and setup
 - **Requested:** the desktop app must work with any AI agent (Claude Code, OpenCode, Codex, Gemini CLI and so on), not just `claude login`.
 - **Changed:**

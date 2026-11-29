@@ -1,0 +1,20 @@
+{
+  "servers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "~/.jarvis/workspace"],
+      "enabled": true
+    },
+    "computer-use": {
+      "command": "open-computer-use",
+      "args": ["mcp"],
+      "enabled": false,
+      "note": "Enable after `npm i -g @opensymph/open-computer-use && ocu doctor`. macOS needs Accessibility + Screen Recording."
+    },
+    "home-assistant": {
+      "url": "http://127.0.0.1:8123/mcp",
+      "enabled": false,
+      "note": "Streamable HTTP servers need an authenticated proxy in front of this app."
+    }
+  }
+}

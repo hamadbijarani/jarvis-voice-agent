@@ -1,4 +1,4 @@
-"""Small CLI for inspection and manual runs. No heavy commands are executed here."""
+"""CLI for inspection, manual turns, setup and the bridge server."""
 from __future__ import annotations
 
 import argparse
@@ -6,32 +6,21 @@ import asyncio
 from pathlib import Path
 
 from .autonomy import AutonomyController
-from .bridge.server import BridgeApp, run_bridge
 from .config import Settings
 from .cost import BudgetGuard
 from .engine import build_engine
-from .safety.policy import PolicyEngine
+from .setup.wizard import agents, apply_plan, run_setup
 from .voice.language import Language
-from .voice.persona import format_for_voice
 from .voice.stt import LanguageRouter as STTRouter
 from .voice.tts import TTSRouter
+from .workflows.engine import WorkflowEngine
+from .proactivity.scheduler import Scheduler
 
 
-def build_app(settings: Settings) -> BridgeApp:
-    engine_cfg = settings.engine()
-    engine = build_engine(engine_cfg, settings)
-    safety = settings.safety()
-    audit_path = Path(safety.get("audit_log", "logs/audit.jsonl"))
-    audit_path.parent.mkdir(parents=True, exist_ok=True)
-    return BridgeApp(
-        engine=engine,
-        policy=PolicyEngine(safety),
-        tts=TTSRouter(settings.voice),
-        config=settings.bridge(),
-        audit=audit_path.open("a", encoding="utf-8"),
-        autonomy=AutonomyController(settings.autonomy()),
-        budget=BudgetGuard(settings.cost()),
-    )
+def build_core(settings: Settings | None = None):
+    from .core import Jarvis
+
+    return Jarvis(settings)
 
 
 def cmd_status(settings: Settings, _args: argparse.Namespace) -> int:
@@ -45,15 +34,14 @@ def cmd_status(settings: Settings, _args: argparse.Namespace) -> int:
     autonomy = AutonomyController(settings.autonomy())
     print(f"  autonomy  : level {autonomy.level}, silent={autonomy.silent_mode}, learn={autonomy.learn}")
     budget = BudgetGuard(settings.cost())
-    print(
-        f"  cost      : {budget.tier}, spent today ${budget.spent_today():.4f} "
-        f"/ ${budget.daily_limit:.2f}"
-    )
+    print(f"  cost      : {budget.tier}, spent today ${budget.spent_today():.4f} / ${budget.daily_limit:.2f}")
     ur = settings.voice.get("stt", {}).get("languages", {}).get("ur", {})
     print(f"  ur stt    : {ur.get('engine')} / {ur.get('model')}, pinned={ur.get('pin_language')}")
-    print(f"  ur script : {settings.voice.get('stt', {}).get('output_script', {}).get('ur')}")
     bridge = settings.bridge()
     print(f"  bridge    : {bridge.get('host')}:{bridge.get('port')}")
+    print(f"  agents    : {', '.join(a['id'] for a in agents().get('agents', []))}")
+    print(f"  workflows : {len(WorkflowEngine().workflows)}")
+    print(f"  routines  : {len(Scheduler().routines)}")
     for label, factory in (
         ("tts adapter", lambda: TTSRouter(settings.voice)._make_primary()),
         ("engine adapter", lambda: build_engine(engine, settings)),
@@ -66,17 +54,6 @@ def cmd_status(settings: Settings, _args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_say(settings: Settings, args: argparse.Namespace) -> int:
-    language = Language.parse(args.language)
-    app = build_app(settings)
-    audio = app.speak(args.text, language)
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_bytes(audio)
-    print(f"Wrote {len(audio)} bytes to {out}")
-    return 0
-
-
 def cmd_design_voice(settings: Settings, _args: argparse.Namespace) -> int:
     prompts = settings.voice.get("design_prompts", {})
     print("Voice Design prompt — English (use this once in ElevenLabs):\n")
@@ -86,20 +63,142 @@ def cmd_design_voice(settings: Settings, _args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_say(settings: Settings, args: argparse.Namespace) -> int:
+    core = build_core(settings)
+    try:
+        audio = core.speak(args.text, Language.parse(args.language))
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(audio)
+        print(f"Wrote {len(audio)} bytes to {out}")
+    finally:
+        asyncio.run(core.shutdown())
+    return 0
+
+
 def cmd_listen(settings: Settings, args: argparse.Namespace) -> int:
-    language = Language.parse(args.language) if args.language else None
-    audio = Path(args.wav).read_bytes()
-    transcript = STTRouter(settings.voice).transcribe(audio, language=language)
-    print(f"[{transcript.language.value} / {transcript.script} / {transcript.engine}]")
-    print(transcript.text)
+    core = build_core(settings)
+    try:
+        language = Language.parse(args.language) if args.language else None
+        audio = Path(args.wav).read_bytes()
+        transcript = core.stt.transcribe(audio, language=language)
+        print(f"[{transcript.language.value} / {transcript.script} / {transcript.engine}]")
+        print(transcript.text)
+    finally:
+        asyncio.run(core.shutdown())
+    return 0
+
+
+def cmd_turn(settings: Settings, args: argparse.Namespace) -> int:
+    core = build_core(settings)
+
+    async def run() -> None:
+        try:
+            result = await core.handle_text(args.text, Language.parse(args.language))
+            print(result.spoken or result.text)
+            if result.requires_approval:
+                print("(waiting for spoken approval on the next turn)")
+        finally:
+            await core.shutdown()
+
+    asyncio.run(run())
+    return 0
+
+
+def cmd_voice(settings: Settings, args: argparse.Namespace) -> int:
+    core = build_core(settings)
+
+    async def run() -> None:
+        try:
+            result = await core.handle_voice_once(
+                Language.parse(args.language) if args.language else None
+            )
+            print(result.spoken or result.text)
+        finally:
+            await core.shutdown()
+
+    asyncio.run(run())
+    return 0
+
+
+def cmd_setup(settings: Settings, args: argparse.Namespace) -> int:
+    registry = agents()
+    plan = run_setup(args.agent)
+    print(plan)
+    if args.apply:
+        created = apply_plan(Path.cwd(), settings.__dict__, confirm=True)
+        print("Created:", ", ".join(created) or "nothing (files already exist)")
+    return 0
+
+
+def cmd_doctor(settings: Settings, _args: argparse.Namespace) -> int:
+    modules = {
+        "faster-whisper": "faster_whisper",
+        "sounddevice": "sounddevice",
+        "edge-tts": "edge_tts",
+        "Claude Agent SDK": "claude_agent_sdk",
+    }
+    for label, module in modules.items():
+        try:
+            __import__(module)
+            print(f"  {label:<20}: installed")
+        except ImportError:
+            print(f"  {label:<20}: missing (optional)")
+    for agent in agents().get("agents", []):
+        import shutil
+
+        found = shutil.which(agent["binary"]) is not None
+        print(f"  {agent['name']:<20}: {'found' if found else 'missing'}")
+    return 0
+
+
+def cmd_workflow(settings: Settings, args: argparse.Namespace) -> int:
+    engine = WorkflowEngine()
+    if args.action == "list":
+        for wf in engine.workflows.values():
+            print(f"{wf.id}: {', '.join(wf.phrases)} ({len(wf.steps)} steps)")
+        return 0
+    workflow = engine.workflows.get(args.id)
+    if not workflow:
+        print(f"Unknown workflow: {args.id}")
+        return 1
+    core = build_core(settings)
+
+    async def run() -> None:
+        try:
+            summary = await engine.run(workflow, lambda tool, cmd: asyncio.sleep(0, result=True))  # type: ignore[arg-type]
+            print(summary)
+        finally:
+            await core.shutdown()
+
+    asyncio.run(run())
+    return 0
+
+
+def cmd_routine(settings: Settings, args: argparse.Namespace) -> int:
+    scheduler = Scheduler()
+    for routine in scheduler.routines:
+        state = "on" if routine.enabled else "off"
+        print(f"{routine.id}: {routine.at.strftime('%H:%M')} [{state}] {routine.prompt}")
+    if args.run:
+        core = build_core(settings)
+
+        async def run() -> None:
+            try:
+                for result in await core.run_due_routines():
+                    print(result.spoken or result.text)
+            finally:
+                await core.shutdown()
+
+        asyncio.run(run())
     return 0
 
 
 def cmd_run(settings: Settings, _args: argparse.Namespace) -> int:
-    app = build_app(settings)
+    core = build_core(settings)
     cfg = settings.bridge()
     print(f"Bridge listening on {cfg.get('host')}:{cfg.get('port')} (loopback only)")
-    run_bridge(app, str(cfg.get("host", "127.0.0.1")), int(cfg.get("port", 8787)))
+    core.run()
     return 0
 
 
@@ -110,6 +209,7 @@ def main() -> int:
 
     sub.add_parser("status", help="show configuration and adapter availability")
     sub.add_parser("design-voice", help="print the ElevenLabs Voice Design prompts")
+    sub.add_parser("doctor", help="check optional dependencies and agent CLIs")
 
     say = sub.add_parser("say", help="synthesise one spoken line")
     say.add_argument("text")
@@ -120,19 +220,43 @@ def main() -> int:
     listen.add_argument("wav")
     listen.add_argument("--language", default=None, choices=["en", "ur"])
 
+    turn = sub.add_parser("turn", help="send one text turn through the full pipeline")
+    turn.add_argument("text")
+    turn.add_argument("--language", default="en", choices=["en", "ur"])
+
+    voice = sub.add_parser("voice", help="one microphone → agent → speaker cycle")
+    voice.add_argument("--language", default=None, choices=["en", "ur"])
+
+    setup = sub.add_parser("setup", help="ask an agent CLI for a first-run plan")
+    setup.add_argument("--agent", default="claude_code")
+    setup.add_argument("--apply", action="store_true", help="create missing config files after confirmation")
+
+    wf = sub.add_parser("workflow", help="list or run deterministic protocols")
+    wf.add_argument("action", choices=["list", "run"])
+    wf.add_argument("id", nargs="?", default=None)
+
+    routine = sub.add_parser("routine", help="list routines and optionally run due ones")
+    routine.add_argument("--run", action="store_true")
+
     sub.add_parser("run", help="start the loopback bridge")
 
     args = parser.parse_args()
     settings = Settings.load(args.config_home)
-    handlers = {
+    handlers: dict[str, Any] = {
         "status": cmd_status,
         "design-voice": cmd_design_voice,
+        "doctor": cmd_doctor,
         "say": cmd_say,
         "listen": cmd_listen,
+        "turn": cmd_turn,
+        "voice": cmd_voice,
+        "setup": cmd_setup,
+        "workflow": cmd_workflow,
+        "routine": cmd_routine,
         "run": cmd_run,
     }
     result = handlers[args.command](settings, args)
-    if asyncio.iscoroutine(result):  # pragma: no cover - future async commands
+    if asyncio.iscoroutine(result):  # pragma: no cover
         return asyncio.run(result)
     return int(result)
 

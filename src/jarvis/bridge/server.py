@@ -1,10 +1,12 @@
-"""Minimal loopback HTTP bridge (stdlib only).
+"""Loopback HTTP bridge (stdlib only).
 
-Security rules are enforced in code, not by convention:
+Security rules are enforced in code:
 - bind to 127.0.0.1
 - reject Host headers that are not loopback names (DNS-rebinding guard)
 - reject non-local origins when an Origin header is present
 - no authentication is provided; do not expose remotely
+
+All real work is delegated to `Jarvis` in `core.py`.
 """
 from __future__ import annotations
 
@@ -15,22 +17,13 @@ from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-from ..engine.base import AgentEngine
-from ..safety.policy import Decision, Effect, PolicyEngine
 from ..voice.language import Language
-from ..voice.persona import format_for_voice
-from ..voice.tts import TTSRouter
 
 
 @dataclass
 class BridgeApp:
-    engine: AgentEngine
-    policy: PolicyEngine
-    tts: TTSRouter
+    core: Any
     config: dict[str, Any]
-    audit: Any = None
-    autonomy: Any = None
-    budget: Any = None
 
     @property
     def allowed_hosts(self) -> set[str]:
@@ -50,42 +43,13 @@ class BridgeApp:
         return True
 
     def record(self, event: str, **fields: Any) -> None:
-        if self.audit is None:
-            return
-        payload = {"event": event, **fields}
-        self.audit.write(json.dumps(payload, ensure_ascii=False) + "\n")
-        self.audit.flush()
+        self.core.audit("bridge_" + event, **fields)
 
     async def message(self, text: str, language: Language) -> dict[str, Any]:
-        decision = self.policy.decide("message", "user-input")
-        if decision.effect is Effect.DENY:
-            self.record("message_denied", language=language.value)
-            return {"error": "Input denied by policy"}
-        if self.budget is not None and not self.budget.allow():
-            self.record("budget_blocked", language=language.value)
-            return {"error": "Daily cost limit reached; switch to local/free mode"}
-        reply = await self.engine.send(text)
-        spoken = format_for_voice(reply.text, language)
-        self.record(
-            "message",
-            language=language.value,
-            input=text,
-            tools=[t.name for t in reply.tool_calls],
-            session_id=reply.session_id,
-        )
-        return {
-            "text": reply.text,
-            "spoken": spoken,
-            "language": language.value,
-            "requires_approval": any(
-                self.policy.decide(t.name, json.dumps(t.arguments)).effect is Effect.ASK
-                for t in reply.tool_calls
-            ),
-            "autonomy_level": self.autonomy.level if self.autonomy is not None else None,
-        }
+        return (await self.core.handle_text(text, language)).as_dict()
 
     def speak(self, text: str, language: Language) -> bytes:
-        return self.tts.synthesize(format_for_voice(text, language), language).data
+        return self.core.speak(text, language)
 
 
 def _handler_for(app: BridgeApp):
@@ -111,6 +75,12 @@ def _handler_for(app: BridgeApp):
             except json.JSONDecodeError:
                 return {}
 
+        def _language(self, payload: dict) -> Language:
+            try:
+                return Language.parse(str(payload.get("language", "en")))
+            except ValueError as exc:
+                raise ValueError("unsupported language (en, ur only)") from exc
+
         def do_GET(self) -> None:  # noqa: N802
             if not app.check_request(self):
                 return self._json(403, {"error": "forbidden"})
@@ -120,8 +90,9 @@ def _handler_for(app: BridgeApp):
                     {
                         "ok": True,
                         "languages": ["en", "ur"],
-                        "engine": type(app.engine).__name__,
-                        "tts": True,
+                        "engine": type(app.core.engine).__name__,
+                        "autonomy_level": app.core.autonomy.level,
+                        "cost": app.core.budget.status(),
                     },
                 )
             return self._json(404, {"error": "not found"})
@@ -132,15 +103,21 @@ def _handler_for(app: BridgeApp):
             payload = self._body()
             parsed = urllib.parse.urlparse(self.path)
             try:
-                language = Language.parse(str(payload.get("language", "en")))
-            except ValueError:
-                return self._json(400, {"error": "unsupported language (en, ur only)"})
+                language = self._language(payload)
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
             if parsed.path == "/message":
                 result = asyncio.run(app.message(str(payload.get("text", "")), language))
                 return self._json(200, result)
             if parsed.path == "/speak":
                 audio = app.speak(str(payload.get("text", "")), language)
                 return self._reply(200, audio, "audio/mpeg")
+            if parsed.path == "/voice":
+                result = asyncio.run(app.core.handle_voice_once(language))
+                return self._json(200, result.as_dict())
+            if parsed.path == "/routines":
+                results = asyncio.run(app.core.run_due_routines())
+                return self._json(200, [r.as_dict() for r in results])
             return self._json(404, {"error": "not found"})
 
         def log_message(self, fmt: str, *args: Any) -> None:
@@ -153,7 +130,7 @@ def run_bridge(app: BridgeApp, host: str = "127.0.0.1", port: int = 8787) -> Non
     if host not in {"127.0.0.1", "localhost", "::1"}:
         raise ValueError("Bridge must stay on loopback; use an authenticated proxy for remote access")
     server = ThreadingHTTPServer((host, port), _handler_for(app))
-    app.record("bridge_start", host=host, port=port)
+    app.record("start", host=host, port=port)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
