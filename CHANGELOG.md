@@ -30,6 +30,7 @@ Format used for each entry:
   - Eleven v4 keeps one voice identity across `en` and `ur` but speaks each language natively; settings are Stability `0.75` / Similarity `0.80`.
   - All heavy dependencies are optional; no installs, builds or tests were run in this session.
   - Pre-existing `docs/research/jarvis-agent-landscape.md` was left untouched.
+  - Private repository created: <https://github.com/hamadbijarani/jarvis-voice-agent> (default branch `main`, initial commit `39f6cb8`). Secrets and runtime data are excluded via `.gitignore`.
 
 ---
 
