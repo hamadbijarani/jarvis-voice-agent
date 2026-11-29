@@ -15,6 +15,18 @@ Format used for each entry:
 
 ## [Unreleased]
 
+### 2026-11-29 — Fixed all desktop build issues; native bundles produced
+- **Requested:** debug and solve the reported `npm install && npm run tauri build` failures and other build warnings.
+- **Changed:**
+  - `desktop/src-tauri/src/lib.rs` — replaced the removed `tauri_plugin_global_shortcut::init()` with `tauri_plugin_global_shortcut::Builder::new().build()`; exposed the `status` field in `list_agents` to clear the dead-code warning.
+  - `desktop/package.json` / `package-lock.json` — upgraded `vite` to `^8.4.0` and `@vitejs/plugin-react` to `^6.3.0`, resolving the esbuild advisory; `npm audit` now reports **0 vulnerabilities**.
+  - Approved the blocked esbuild install script, then removed the obsolete `allowScripts` override since the newer esbuild needs no special permission.
+  - `docs/USAGE.md` — records the successful native build, how to install/run the `.deb`, `.rpm` and `.AppImage`, and troubleshooting entries for the Rust plugin API and npm audit.
+- **Notes:**
+  - Build is clean: no warnings, no errors, 0 npm vulnerabilities.
+  - Produced bundles: `JARVIS_0.1.0_amd64.deb`, `JARVIS-0.1.0-1.x86_64.rpm`, `JARVIS_0.1.0_amd64.AppImage`, `JARVIS_0.1.0_x86_64.tar.gz`.
+  - The GTK/WebKit system libraries are now present on this machine; the earlier `gdk-3.0` failure is resolved.
+
 ### 2026-11-29 — Built the project and wrote the usage guide
 - **Requested:** build it and explain how to use it.
 - **Changed:**

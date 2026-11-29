@@ -128,6 +128,7 @@ fn list_agents() -> Vec<serde_json::Value> {
                 "binary": a.binary,
                 "detected": binary_exists(&a.binary),
                 "login": a.login,
+                "status": a.status,
                 "login_hint": a.login_hint,
                 "acp": !a.acp.is_empty(),
             })
@@ -216,7 +217,7 @@ fn reset_setup_state(state: State<'_, SetupState>) -> Result<(), String> {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
-        .plugin(tauri_plugin_global_shortcut::init())
+        .plugin(tauri_plugin_global_shortcut::Builder::new().build())
         .manage(SetupState::default())
         .invoke_handler(tauri::generate_handler![
             platform,

@@ -12,7 +12,7 @@ This machine has been built successfully at the Python level and the desktop **f
 | CLI (`jarvis`) | Working | `.venv/bin/jarvis` |
 | Local configs (editable copies of examples) | Created | `config/*.json`, `.env` |
 | Desktop frontend | Built | `desktop/dist/` |
-| Desktop native bundle | Blocked by missing Linux GTK/WebKit dev libs | `desktop/src-tauri/` |
+| Desktop native bundle | **Built**: `.deb`, `.rpm`, `.AppImage`, `.tar.gz` | `desktop/src-tauri/target/release/bundle/` |
 
 Verified working: `jarvis status`, `jarvis doctor`, `jarvis turn "who are you"`, `jarvis workflow list`, `jarvis routine list`, `jarvis say` in **English and Urdu** via free `edge-tts`.
 
@@ -73,7 +73,21 @@ npm install
 npm run tauri build
 ```
 
-Installers appear in `desktop/src-tauri/target/release/bundle/`.
+Installers appear in `desktop/src-tauri/target/release/bundle/`. On this machine they are already built:
+
+```bash
+# Debian/Ubuntu
+sudo dpkg -i desktop/src-tauri/target/release/bundle/deb/JARVIS_0.1.0_amd64.deb
+
+# Fedora/RHEL
+sudo rpm -i desktop/src-tauri/target/release/bundle/rpm/JARVIS-0.1.0-1.x86_64.rpm
+
+# Any distro — no install needed
+chmod +x desktop/src-tauri/target/release/bundle/appimage/JARVIS_0.1.0_amd64.AppImage
+desktop/src-tauri/target/release/bundle/appimage/JARVIS_0.1.0_amd64.AppImage
+```
+
+The app expects the Python bridge on `127.0.0.1:8787`, so start `jarvis run` first.
 
 ### macOS
 
@@ -198,6 +212,8 @@ Optional upgrade: Microsoft Hybrid Computer Use (`AX` + `GUI`, live-target check
 | "Daily cost limit reached" | Raise `cost.daily_limit_usd` or stay in hook/free-first mode |
 | Desktop shows offline | Run `jarvis run` first; bridge is loopback-only |
 | TTS fails with connection refused | Kokoro isn't running; free-first falls back to `edge-tts` automatically |
+| `cannot find function init in tauri_plugin_global_shortcut` | Use `tauri_plugin_global_shortcut::Builder::new().build()` (fixed in this repo) |
+| npm audit warnings about esbuild | Vite upgraded to 8.4.0; audit now reports 0 vulnerabilities |
 
 ---
 
