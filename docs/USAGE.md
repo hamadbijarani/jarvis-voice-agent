@@ -87,7 +87,34 @@ chmod +x desktop/src-tauri/target/release/bundle/appimage/JARVIS_0.1.0_amd64.App
 desktop/src-tauri/target/release/bundle/appimage/JARVIS_0.1.0_amd64.AppImage
 ```
 
+**Recommended Linux launcher** (handles the Mesa/EGL issue below and retries with software rendering):
+
+```bash
+desktop/launch.sh
+```
+
 The app expects the Python bridge on `127.0.0.1:8787`, so start `jarvis run` first.
+
+### `libEGL fatal: did not find extension DRI_Mesa version 1`
+
+This is **not a JARVIS bug**. WebKitGTK creates a surfaceless EGL display at startup for its DMABuf renderer. In packaged apps (AppImage/snap/Flatpak) the bundled EGL loader can disagree with the system Mesa DRI driver, and WebKit aborts. This machine has several Mesa versions installed (system Mesa 23.2.1 plus Flatpak runtimes 24.08/25.08/26.08 and VS Code's bundled `libEGL`), which makes the mismatch possible.
+
+Fixes, in order of preference:
+
+1. Install and use the `.deb` build — it links only against system libraries, which is the fix used upstream for this exact error:
+   ```bash
+   sudo dpkg -i desktop/src-tauri/target/release/bundle/deb/JARVIS_0.1.0_amd64.deb
+   jarvis-desktop
+   ```
+2. Use `desktop/launch.sh`. The Rust entry point now also sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` by default on Linux, so JARVIS's plain HTML/CSS UI no longer needs that EGL probe.
+3. If it still fails, force software rendering:
+   ```bash
+   LIBGL_ALWAYS_SOFTWARE=1 desktop/launch.sh
+   ```
+4. Make sure Mesa is consistent and up to date:
+   ```bash
+   sudo apt install --reinstall libgl1-mesa-dri libegl-mesa0 libglx-mesa0 libgbm1
+   ```
 
 ### macOS
 
@@ -214,6 +241,7 @@ Optional upgrade: Microsoft Hybrid Computer Use (`AX` + `GUI`, live-target check
 | TTS fails with connection refused | Kokoro isn't running; free-first falls back to `edge-tts` automatically |
 | `cannot find function init in tauri_plugin_global_shortcut` | Use `tauri_plugin_global_shortcut::Builder::new().build()` (fixed in this repo) |
 | npm audit warnings about esbuild | Vite upgraded to 8.4.0; audit now reports 0 vulnerabilities |
+| `libEGL fatal: did not find extension DRI_Mesa version 1` | See §3; use the `.deb` or `desktop/launch.sh`, or set `LIBGL_ALWAYS_SOFTWARE=1` |
 
 ---
 

@@ -15,6 +15,15 @@ Format used for each entry:
 
 ## [Unreleased]
 
+### 2026-11-29 — Fixed the Linux `libEGL` / Mesa launch crash
+- **Requested:** debug and solve the desktop launch failure `libEGL fatal: did not find extension DRI_Mesa version 1`.
+- **Root cause:** WebKitGTK probes a surfaceless EGL display at startup for its DMABuf renderer. Packaged builds (AppImage/snap) can load an EGL loader whose DRI driver ABI disagrees with the system Mesa drivers, and WebKit aborts. This machine has system Mesa 23.2.1 plus newer Flatpak Mesa runtimes, so the mismatch is possible. Reproduced locally by breaking the DRI driver path.
+- **Changed:**
+  - `desktop/src-tauri/src/main.rs` — on Linux, set `WEBKIT_DISABLE_DMABUF_RENDERER=1` before Tauri starts (unless already set), removing the failing EGL probe.
+  - `desktop/launch.sh` — new safe launcher: prefers a `.deb`-installed binary, then the built binary, then the AppImage; retries once with `LIBGL_ALWAYS_SOFTWARE=1` on EGL/DRI errors.
+  - `docs/USAGE.md` — dedicated `libEGL` section with four ordered fixes and a troubleshooting row.
+- **Notes:** all four bundles rebuilt with the fix; the launcher and the rebuilt AppImage were verified to stay running. The `.deb` build remains the most reliable Linux option because it links only against system libraries.
+
 ### 2026-11-29 — Fixed all desktop build issues; native bundles produced
 - **Requested:** debug and solve the reported `npm install && npm run tauri build` failures and other build warnings.
 - **Changed:**
