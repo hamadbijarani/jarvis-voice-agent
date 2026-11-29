@@ -33,10 +33,17 @@ This repository currently contains the **implementation skeleton**: configuratio
 | Voice layer (interfaces + routing) | Done (adapters are stubs where a paid/local service is required) |
 | Engine adapters (Claude Code, OpenCode ACP) | Scaffolded |
 | Safety / policy / approvals | Done |
+| Autonomy / behaviour learning | Scaffolded (Phase 5.5) |
+| Cost guard / free-first routing | Scaffolded (Phase 5.5) |
 | Memory (SQLite FTS5) | Done |
 | Bridge (loopback HTTP) | Scaffolded |
 | CLI | Done |
 | Tests | Not written / not run (per request) |
+
+## Core requirements (non-negotiable)
+
+- **Minimal user interaction:** the assistant learns behaviour from a decision log, approves routine low/medium-risk actions once and then acts silently, asks only for high-risk or ambiguous cases, and can work proactively (`silent_mode`, autonomy level 3). See [docs/AUTONOMY.md](docs/AUTONOMY.md).
+- **Minimum or zero cost:** the default `free-first` tier uses local Whisper, free `edge-tts`/Kokoro voices and interactive hook mode — no API key and no spend. ElevenLabs and headless metered runs are opt-in upgrades with a hard daily budget guard.
 
 ## Important constraints
 

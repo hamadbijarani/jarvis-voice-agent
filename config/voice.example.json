@@ -1,7 +1,19 @@
 {
   "default_language": "en",
   "tts": {
+    "mode": "free-first",
     "primary": "elevenlabs",
+    "free": {
+      "en": "kokoro",
+      "ur": "edge"
+    },
+    "edge": {
+      "voices": {
+        "en": "en-GB-RyanNeural",
+        "ur": "ur-PK-AsadNeural"
+      },
+      "note": "Free Microsoft neural voices via edge-tts, no API key. English voice is close to the butler register; identity differs from premium."
+    },
     "fallback": {
       "en": "kokoro",
       "ur": "azure"

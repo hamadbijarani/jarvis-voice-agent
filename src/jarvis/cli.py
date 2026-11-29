@@ -5,8 +5,10 @@ import argparse
 import asyncio
 from pathlib import Path
 
+from .autonomy import AutonomyController
 from .bridge.server import BridgeApp, run_bridge
 from .config import Settings
+from .cost import BudgetGuard
 from .engine import build_engine
 from .safety.policy import PolicyEngine
 from .voice.language import Language
@@ -27,6 +29,8 @@ def build_app(settings: Settings) -> BridgeApp:
         tts=TTSRouter(settings.voice),
         config=settings.bridge(),
         audit=audit_path.open("a", encoding="utf-8"),
+        autonomy=AutonomyController(settings.autonomy()),
+        budget=BudgetGuard(settings.cost()),
     )
 
 
@@ -37,7 +41,14 @@ def cmd_status(settings: Settings, _args: argparse.Namespace) -> int:
     print(f"  engine    : {engine.get('provider')} / {engine.get('mode')}")
     print(f"  model     : {engine.get('model')}")
     tts = settings.voice.get("tts", {})
-    print(f"  tts       : {tts.get('primary')} -> {tts.get('elevenlabs', {}).get('model')}")
+    print(f"  tts       : {tts.get('mode', 'free-first')} / premium={tts.get('primary')}")
+    autonomy = AutonomyController(settings.autonomy())
+    print(f"  autonomy  : level {autonomy.level}, silent={autonomy.silent_mode}, learn={autonomy.learn}")
+    budget = BudgetGuard(settings.cost())
+    print(
+        f"  cost      : {budget.tier}, spent today ${budget.spent_today():.4f} "
+        f"/ ${budget.daily_limit:.2f}"
+    )
     ur = settings.voice.get("stt", {}).get("languages", {}).get("ur", {})
     print(f"  ur stt    : {ur.get('engine')} / {ur.get('model')}, pinned={ur.get('pin_language')}")
     print(f"  ur script : {settings.voice.get('stt', {}).get('output_script', {}).get('ur')}")

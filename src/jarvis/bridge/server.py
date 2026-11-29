@@ -29,6 +29,8 @@ class BridgeApp:
     tts: TTSRouter
     config: dict[str, Any]
     audit: Any = None
+    autonomy: Any = None
+    budget: Any = None
 
     @property
     def allowed_hosts(self) -> set[str]:
@@ -59,6 +61,9 @@ class BridgeApp:
         if decision.effect is Effect.DENY:
             self.record("message_denied", language=language.value)
             return {"error": "Input denied by policy"}
+        if self.budget is not None and not self.budget.allow():
+            self.record("budget_blocked", language=language.value)
+            return {"error": "Daily cost limit reached; switch to local/free mode"}
         reply = await self.engine.send(text)
         spoken = format_for_voice(reply.text, language)
         self.record(
@@ -76,6 +81,7 @@ class BridgeApp:
                 self.policy.decide(t.name, json.dumps(t.arguments)).effect is Effect.ASK
                 for t in reply.tool_calls
             ),
+            "autonomy_level": self.autonomy.level if self.autonomy is not None else None,
         }
 
     def speak(self, text: str, language: Language) -> bytes:

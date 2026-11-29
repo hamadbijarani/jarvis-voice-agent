@@ -16,6 +16,8 @@ Date: 2026-11-29. Scope: English and Urdu only. No Hindi.
 | VAT/barge-in | Local energy VAD; half-duplex gate by default | Voice cannot see permission dialogs; avoid the agent hearing its own voice. |
 | Safety | Default-deny effectful tools; spoken approval `yes` / `details` / anything-else-denies | Adapted from `jaredrhod/backtalk`. |
 | Grounding | No celebrity voice cloning, no movie audio, no Marvel affiliation claims | Legal + provider policy constraint. |
+| **Autonomy** | Learn from a decision log; ask once, then act silently for known low/medium-risk actions; always ask for high risk | User requires **minimal user interaction**; see `docs/AUTONOMY.md` |
+| **Cost** | `free-first` default (local STT, free edge-tts/Kokoro, hook mode) with a hard daily budget; premium is opt-in | User requires **minimum or zero cost**; no key needed to start |
 
 ## 1. Architecture
 
@@ -29,9 +31,11 @@ engine:        ClaudeCodeEngine (Agent SDK) | OpenCodeEngine (ACP)
 capabilities:  MCP servers (filesystem, shell, browser, computer-use MCP later)
                                             │
 safety:        PolicyEngine + SpokenApproval + audit log
+autonomy:      AutonomyController + decision log (learn, ask less, act silently)
+cost:          BudgetGuard + free-first routing (zero spend default)
                                             │
 output:        persona formatter ──► TTS router ──► speaker
-state:         SQLite FTS5 memory (context / daily / core) + Markdown facts
+state:         SQLite FTS5 memory + decisions.jsonl + cost-ledger.jsonl + Markdown facts
 ```
 
 ## 2. Directory layout
@@ -39,7 +43,7 @@ state:         SQLite FTS5 memory (context / daily / core) + Markdown facts
 ```
 README.md
 IMPLEMENTATION_PLAN.md
-docs/ARCHITECTURE.md  VOICE.md  SECURITY.md  SETUP.md
+docs/ARCHITECTURE.md  VOICE.md  SECURITY.md  SETUP.md  AUTONOMY.md
 config/jarvis.example.json
 config/voice.example.json
 config/opencode.example.jsonc
@@ -50,6 +54,8 @@ src/jarvis/
   voice/     language.py vad.py stt.py tts.py persona.py
   engine/    base.py claude_code.py opencode.py
   safety/    policy.py approvals.py
+  autonomy/  controller.py
+  cost/      budget.py
   memory/    store.py
   bridge/    server.py
 data/.gitkeep  logs/.gitkeep
@@ -103,6 +109,17 @@ tests/README.md
 - [ ] Require confirmation for clicks that are irreversible.
 
 **Acceptance:** a task that cannot be done via shell/file tools is completed via accessibility actions, with verification and no unattended destructive clicks.
+
+### Phase 5.5 — Autonomy and zero-cost default (in progress)
+- [x] `AutonomyController` scaffolded: risk levels, ask-once learning, silent mode, decision log.
+- [x] `BudgetGuard` scaffolded: free-first tier, daily limit, cost ledger.
+- [x] `free-first` TTS route added: Kokoro / `edge-tts` (free) before ElevenLabs.
+- [x] Default config switched to `engine.mode = "hook"`, cheap model, `tts.mode = "free-first"`.
+- [ ] Wire autonomy decisions into the tool-execution path so learned approvals suppress repeat questions.
+- [ ] Implement local Ollama fallback for routing/fast paths (no API key).
+- [ ] Native en + ur listening test of the free tier before any premium spend.
+
+**Acceptance:** cold start needs no API key and spends nothing; routine approved actions stop asking; high-risk actions always ask; the daily limit is never silently exceeded.
 
 ### Phase 6 — Memory, proactivity, evaluation
 - [ ] Three-tier memory: context (rolling), daily (log), core (facts).

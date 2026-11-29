@@ -72,3 +72,9 @@ class Settings:
 
     def engine(self) -> dict[str, Any]:
         return self.jarvis.get("engine", {})
+
+    def autonomy(self) -> dict[str, Any]:
+        return self.jarvis.get("autonomy", {})
+
+    def cost(self) -> dict[str, Any]:
+        return self.jarvis.get("cost", {})

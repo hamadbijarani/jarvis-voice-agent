@@ -6,10 +6,13 @@ exactly the behaviour we want.
 """
 from __future__ import annotations
 
+import asyncio
 import json
+import tempfile
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 from ..config import env
@@ -120,35 +123,86 @@ class AzureTTS:
             return response.read()
 
 
+class EdgeTTS:
+    """Free Microsoft neural voices via edge-tts — no API key required.
+
+    English: en-GB-RyanNeural (close to the butler register).
+    Urdu:    ur-PK-AsadNeural (free Urdu voice; identity differs from premium).
+    """
+
+    def __init__(self, config: dict):
+        self.voices = dict(
+            config.get("voices", {"en": "en-GB-RyanNeural", "ur": "ur-PK-AsadNeural"})
+        )
+
+    def synthesize(self, text: str, language: Language) -> bytes:
+        try:
+            import edge_tts  # type: ignore
+        except ImportError as exc:  # pragma: no cover - optional extra
+            raise RuntimeError("Install the [voice] extra to use free edge-tts voices") from exc
+
+        voice = str(self.voices.get(language.value, self.voices.get("en", "en-GB-RyanNeural")))
+
+        async def run() -> bytes:
+            tmp = Path(tempfile.mkstemp(suffix=".mp3")[1])
+            try:
+                await edge_tts.Communicate(text, voice).save(str(tmp))
+                return tmp.read_bytes()
+            finally:
+                tmp.unlink(missing_ok=True)
+
+        return asyncio.run(run())
+
+
 class TTSRouter:
+    """Two tiers: `free-first` (default, zero spend) and `premium` (ElevenLabs)."""
+
     def __init__(self, voice_config: dict):
         self.config = voice_config
         self.tts = voice_config.get("tts", {})
-        self._primary: Synthesizer | None = None
-        self._fallbacks: dict[str, Synthesizer] = {}
+        self.mode = str(self.tts.get("mode", "free-first"))
+        self.free = dict(self.tts.get("free", {}))
+        self._cache: dict[str, Synthesizer] = {}
+
+    def _make(self, name: str) -> Synthesizer:
+        if name not in self._cache:
+            cfg = self.tts.get(name, {})
+            factories = {
+                "elevenlabs": ElevenLabsTTS,
+                "kokoro": KokoroTTS,
+                "edge": EdgeTTS,
+                "azure": AzureTTS,
+            }
+            if name not in factories:
+                raise RuntimeError(f"Unknown TTS provider: {name}")
+            self._cache[name] = factories[name](cfg)
+        return self._cache[name]
 
     def _make_primary(self) -> Synthesizer:
-        if self._primary is None:
-            self._primary = ElevenLabsTTS(self.tts.get("elevenlabs", {}))
-        return self._primary
-
-    def _make_fallback(self, language: Language) -> Synthesizer | None:
-        name = self.tts.get("fallback", {}).get(language.value)
-        if not name:
-            return None
-        if name not in self._fallbacks:
-            cfg = self.tts.get(name, {})
-            self._fallbacks[name] = (
-                KokoroTTS(cfg) if name == "kokoro" else AzureTTS(cfg)
-            )
-        return self._fallbacks[name]
+        name = (
+            self.free.get("en", "edge")
+            if self.mode == "free-first"
+            else "elevenlabs"
+        )
+        return self._make(str(name))
 
     def synthesize(self, text: str, language: Language) -> SpokenAudio:
-        try:
-            return SpokenAudio(self._make_primary().synthesize(text, language), "elevenlabs")
-        except Exception:
-            fallback = self._make_fallback(language)
-            if fallback is None:
-                raise
-            name = "kokoro" if isinstance(fallback, KokoroTTS) else "azure"
-            return SpokenAudio(fallback.synthesize(text, language), name)
+        preferred = self.tts.get("fallback", {}).get(language.value)
+        if self.mode == "free-first":
+            candidates = [
+                self.free.get(language.value),
+                self.free.get("en"),
+                preferred,
+                "elevenlabs",
+            ]
+        else:
+            candidates = ["elevenlabs", self.free.get(language.value), preferred]
+        errors: list[str] = []
+        for name in candidates:
+            if not name:
+                continue
+            try:
+                return SpokenAudio(self._make(str(name)).synthesize(text, language), str(name))
+            except Exception as exc:  # noqa: BLE001 - try the next tier
+                errors.append(f"{name}: {exc.__class__.__name__}: {exc}")
+        raise RuntimeError("No TTS provider available: " + " | ".join(errors))

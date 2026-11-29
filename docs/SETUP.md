@@ -60,3 +60,16 @@ Groups are optional; the core package imports with stdlib only.
 ## 7. Costs
 
 See `IMPLEMENTATION_PLAN.md` §4. Headless/Agent SDK usage is metered separately from flat interactive plans.
+
+## 8. Zero-cost default
+
+No API key is required to start. With the example config:
+
+- `tts.mode = "free-first"` → Kokoro / `edge-tts` voices, no charge.
+- `engine.mode = "hook"` → turns run on the flat interactive plan, not the metered agent credit.
+- `cost.daily_limit_usd = 0.5` → a hard ceiling; when reached, the bridge refuses metered work and tells the user once.
+- `autonomy.level = 3` + `silent_mode = true` → routine approved actions run without further questions.
+
+To upgrade later, set `tts.mode = "premium"`, add `ELEVENLABS_API_KEY` / `ELEVENLABS_JARVIS_VOICE_ID`, and optionally switch `engine.mode` to `"headless"`. Do not set both modes to paid paths without accepting the cost.
+
+Every decision is logged to `data/decisions.jsonl` and every provider call to `data/cost-ledger.jsonl`; both are git-ignored.

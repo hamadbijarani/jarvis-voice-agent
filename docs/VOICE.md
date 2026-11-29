@@ -82,3 +82,13 @@ v4 uses **Stability** and **Similarity** (style exaggeration belongs to older mo
 ## 7. Reply length
 
 Voice replies are short by default (`persona.py` caps at ~60 words). Long answers are offered as a card/log instead of being read aloud.
+
+## 8. Free-first tier (zero cost)
+
+The default `tts.mode = "free-first"` uses, in order:
+
+1. English: local **Kokoro `bm_lewis`** (British male, the closest free butler register), then free `edge-tts` `en-GB-RyanNeural`.
+2. Urdu: free `edge-tts` **`ur-PK-AsadNeural`** (no API key), then Azure if configured.
+3. Only if all free options fail, and only with user notice, ElevenLabs.
+
+This tier deliberately trades exact voice identity for zero spend. Set `tts.mode = "premium"` to reverse the order and always use the designed ElevenLabs voice. See [AUTONOMY.md](AUTONOMY.md) §4.

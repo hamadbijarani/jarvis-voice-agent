@@ -25,6 +25,8 @@
 | `safety.policy` | Ordered `allow` / `ask` / `deny` rules, last match wins | Guess intent |
 | `safety.approvals` | Spoken yes / details / deny flow | Grant blanket access |
 | `memory.store` | SQLite FTS5 + Markdown facts, three tiers | Vector search |
+| `autonomy.controller` | Risk classification, ask-once learning, silent mode, proactive permissions | Override a policy DENY |
+| `cost.budget` | Daily spend ledger, free-first routing, hard limit | Silently upgrade to a paid provider |
 | `bridge.server` | Loopback HTTP endpoints, host check, CORS | Expose to LAN |
 
 ## Message flow (one turn)

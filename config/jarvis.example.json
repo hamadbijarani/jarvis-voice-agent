@@ -17,8 +17,8 @@
   },
   "engine": {
     "provider": "claude_code",
-    "mode": "headless",
-    "model": "claude-sonnet-4-5",
+    "mode": "hook",
+    "model": "claude-haiku-4-5",
     "permission_mode": "default",
     "resume_last_session": true,
     "workspace": "~/.jarvis/workspace",
@@ -37,6 +37,28 @@
       "deny_phrase": "no"
     },
     "audit_log": "logs/audit.jsonl"
+  },
+  "autonomy": {
+    "level": 3,
+    "silent_mode": true,
+    "learn_from_corrections": true,
+    "ask_once_per_action": true,
+    "max_questions_per_day": 3,
+    "min_confidence": 0.6,
+    "decision_log": "data/decisions.jsonl",
+    "proactive": {
+      "enabled": true,
+      "activities": ["morning_briefing", "reminders"]
+    }
+  },
+  "cost": {
+    "tier": "free-first",
+    "daily_limit_usd": 0.5,
+    "prefer_local_models": true,
+    "never_charge_without_notice": true,
+    "cheap_model": "claude-haiku-4-5",
+    "local_model": "qwen2.5:7b",
+    "ledger": "data/cost-ledger.jsonl"
   },
   "memory": {
     "path": "data/memory",
