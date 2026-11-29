@@ -142,8 +142,8 @@ def cmd_doctor(settings: Settings, _args: argparse.Namespace) -> int:
         try:
             __import__(module)
             print(f"  {label:<20}: installed")
-        except ImportError:
-            print(f"  {label:<20}: missing (optional)")
+        except Exception as exc:  # noqa: BLE001 - diagnostic only
+            print(f"  {label:<20}: unavailable ({exc})")
     for agent in agents().get("agents", []):
         import shutil
 
@@ -180,7 +180,7 @@ def cmd_routine(settings: Settings, args: argparse.Namespace) -> int:
     for routine in scheduler.routines:
         state = "on" if routine.enabled else "off"
         print(f"{routine.id}: {routine.at.strftime('%H:%M')} [{state}] {routine.prompt}")
-    if args.run:
+    if args.action == "run" or args.run:
         core = build_core(settings)
 
         async def run() -> None:
@@ -236,7 +236,8 @@ def main() -> int:
     wf.add_argument("id", nargs="?", default=None)
 
     routine = sub.add_parser("routine", help="list routines and optionally run due ones")
-    routine.add_argument("--run", action="store_true")
+    routine.add_argument("action", nargs="?", default="list", choices=["list", "run"])
+    routine.add_argument("--run", action="store_true", help=argparse.SUPPRESS)
 
     sub.add_parser("run", help="start the loopback bridge")
 

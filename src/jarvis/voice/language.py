@@ -31,7 +31,9 @@ class Language(str, Enum):
     UR = "ur"
 
     @classmethod
-    def parse(cls, value: str) -> "Language":
+    def parse(cls, value: str | "Language") -> "Language":
+        if isinstance(value, Language):
+            return value
         value = value.lower().strip()
         if value in ("ur", "urdu", "u"):
             return cls.UR

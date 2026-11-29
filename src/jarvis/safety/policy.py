@@ -52,12 +52,14 @@ class PolicyEngine:
         self.details_phrases = [p.lower() for p in approvals.get("details", ["details"])]
         self.audit_log = str(config.get("audit_log", "logs/audit.jsonl"))
         self.rules: list[Rule] = [
+            # Default deny first; later, more specific rules override it.
+            Rule("*", "*", Effect.DENY),
+            Rule("message", "*", Effect.ALLOW),
             Rule("read", "*", Effect.ALLOW),
             Rule("glob", "*", Effect.ALLOW),
             Rule("grep", "*", Effect.ALLOW),
             Rule("webfetch", "*", Effect.ALLOW),
             Rule("websearch", "*", Effect.ALLOW),
-            Rule("*", "*", Effect.DENY),
         ]
         for raw in config.get("rules", []):
             self.rules.append(Rule.from_dict(raw))

@@ -189,18 +189,15 @@ class TTSRouter:
     def synthesize(self, text: str, language: Language) -> SpokenAudio:
         preferred = self.tts.get("fallback", {}).get(language.value)
         if self.mode == "free-first":
-            candidates = [
-                self.free.get(language.value),
-                self.free.get("en"),
-                preferred,
-                "elevenlabs",
-            ]
+            candidates = [self.free.get(language.value), "edge", preferred, "elevenlabs"]
         else:
-            candidates = ["elevenlabs", self.free.get(language.value), preferred]
+            candidates = ["elevenlabs", self.free.get(language.value), "edge", preferred]
         errors: list[str] = []
+        seen: set[str] = set()
         for name in candidates:
-            if not name:
+            if not name or name in seen:
                 continue
+            seen.add(name)
             try:
                 return SpokenAudio(self._make(str(name)).synthesize(text, language), str(name))
             except Exception as exc:  # noqa: BLE001 - try the next tier

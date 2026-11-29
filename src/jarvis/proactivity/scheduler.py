@@ -7,8 +7,8 @@ from datetime import datetime, time
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_PATH = ROOT / "config" / "routines.example.json"
+from ..config import config_path
+
 LEDGER = Path("data/routines.jsonl")
 
 
@@ -22,7 +22,7 @@ class Routine:
 
 class Scheduler:
     def __init__(self, path: str | Path | None = None, ledger: str | Path | None = None):
-        p = Path(path) if path else DEFAULT_PATH
+        p = Path(path) if path else config_path("routines")
         data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
         self.quiet = data.get("quiet_hours", {})
         self.routines: list[Routine] = []

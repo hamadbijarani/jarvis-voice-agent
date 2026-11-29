@@ -46,6 +46,10 @@ This repository currently contains the **implementation skeleton**: configuratio
 | CLI | Done (`status`, `turn`, `voice`, `setup`, `doctor`, `workflow`, `routine`, `run`) |
 | Tests | Not written / not run (per request) |
 
+## Quick start
+
+See [`docs/USAGE.md`](docs/USAGE.md) for the full build, first-run login, CLI reference, desktop build prerequisites and troubleshooting. On this machine: `source .venv/bin/activate && jarvis status && jarvis run`.
+
 ## Desktop app
 
 A **Tauri 2** desktop shell for Windows, macOS and Linux lives in [`desktop/`](desktop/README.md). It provides provider-neutral first-run login (**any** registered agent CLI: Claude Code, OpenCode, Codex, Gemini CLI, Hermes, Goose…), an AI setup wizard that streams a plan from the selected agent, and a chat/voice window that talks to the loopback bridge. Pointer/keyboard control is delegated to an MCP server (`open-computer-use` by default, Microsoft Hybrid Computer Use optional) — see [`docs/DESKTOP_APP.md`](docs/DESKTOP_APP.md).

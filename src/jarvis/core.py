@@ -132,7 +132,7 @@ class Jarvis:
         on_delta: Delta | None = None,
     ) -> TurnResult:
         language = language or self.settings.jarvis.get("assistant", {}).get("default_language", "en")
-        language = Language.parse(str(language))
+        language = Language.parse(language)
         text = text.strip()
         if not text:
             return TurnResult("", "", language.value, "empty")

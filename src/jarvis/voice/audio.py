@@ -20,8 +20,11 @@ class AudioIO:
         """Record mono 16-bit PCM until the user stops speaking."""
         try:
             import sounddevice as sd  # type: ignore
-        except ImportError as exc:  # pragma: no cover - optional extra
-            raise RuntimeError("Install the [voice] extra for microphone input") from exc
+        except (ImportError, OSError) as exc:  # pragma: no cover - optional system lib
+            raise RuntimeError(
+                "Microphone input needs the [voice] extra and PortAudio "
+                "(apt install libportaudio2 / brew install portaudio)"
+            ) from exc
 
         detector = vad or EnergyVAD(self.config)
         detector.reset()

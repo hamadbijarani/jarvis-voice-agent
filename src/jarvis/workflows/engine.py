@@ -11,8 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
-ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_PATH = ROOT / "config" / "workflows.example.json"
+from ..config import config_path
 
 Approval = Callable[[str, str], Awaitable[bool]]
 
@@ -33,7 +32,7 @@ class Workflow:
 
 class WorkflowEngine:
     def __init__(self, path: str | Path | None = None):
-        p = Path(path) if path else DEFAULT_PATH
+        p = Path(path) if path else config_path("workflows")
         data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"workflows": []}
         self.workflows: dict[str, Workflow] = {}
         for item in data.get("workflows", []):

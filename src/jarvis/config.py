@@ -11,7 +11,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
 _ENV_VAR = re.compile(r"\$\{([A-Z0-9_]+)\}")
+
+
+def config_path(name: str) -> Path:
+    """Return the user's config file if present, otherwise the shipped example."""
+    real = PROJECT_ROOT / "config" / f"{name}.json"
+    return real if real.exists() else PROJECT_ROOT / "config" / f"{name}.example.json"
 
 
 def _substitute(value: Any) -> Any:

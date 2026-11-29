@@ -12,10 +12,8 @@ import os
 from pathlib import Path
 from typing import Any
 
+from ..config import config_path
 from ..safety.policy import Effect, PolicyEngine
-
-ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_PATH = ROOT / "config" / "mcp-servers.example.json"
 
 
 class MCPClient:
@@ -77,7 +75,7 @@ class MCPClient:
 
 class MCPManager:
     def __init__(self, path: str | Path | None = None, policy: PolicyEngine | None = None):
-        p = Path(path) if path else DEFAULT_PATH
+        p = Path(path) if path else config_path("mcp-servers")
         data = json.loads(p.read_text(encoding="utf-8")) if p.exists() else {"servers": {}}
         self.servers: dict[str, MCPClient] = {}
         for name, cfg in data.get("servers", {}).items():

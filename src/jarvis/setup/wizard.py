@@ -11,9 +11,10 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from ..config import config_path
+
 ROOT = Path(__file__).resolve().parents[3]
 PROMPT_PATH = ROOT / "config" / "setup-prompt.md"
-AGENTS_PATH = ROOT / "config" / "agents.example.json"
 
 
 def setup_prompt() -> str:
@@ -21,7 +22,7 @@ def setup_prompt() -> str:
 
 
 def agents(registry_path: str | Path | None = None) -> dict[str, Any]:
-    path = Path(registry_path) if registry_path else AGENTS_PATH
+    path = Path(registry_path) if registry_path else config_path("agents")
     return json.loads(path.read_text(encoding="utf-8"))
 
 

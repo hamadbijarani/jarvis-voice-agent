@@ -15,6 +15,20 @@ Format used for each entry:
 
 ## [Unreleased]
 
+### 2026-11-29 — Built the project and wrote the usage guide
+- **Requested:** build it and explain how to use it.
+- **Changed:**
+  - Created `.venv`, installed the package with `[voice,engine,dev]` extras (faster-whisper, sounddevice, edge-tts, Claude Agent SDK, websockets, pytest).
+  - Created local editable configs from the examples: `config/jarvis.json`, `voice.json`, `agents.json`, `mcp-servers.json`, `workflows.json`, `routines.json`, `computer-use.json` and `.env`. Local configs are now git-ignored.
+  - `config.py` gained `config_path()` so code prefers `config/<name>.json` over the shipped example.
+  - Fixed real build-time bugs: `Language.parse` accepting enum members, policy default-deny order blocking all messages, `doctor` crashing on PortAudio `OSError`, free-first TTS never trying `edge-tts` for English, `routine` subcommand missing its `list`/`run` action.
+  - Added `desktop/src-tauri/icons/icon.png`.
+  - `docs/USAGE.md` — new complete guide: build status, quick start, desktop prerequisites per OS, browser fallback, first-run login flow, CLI reference, free vs premium, computer-use setup, safety config and troubleshooting.
+- **Notes:**
+  - Verified: `jarvis status`, `jarvis doctor`, `jarvis turn "who are you"`, `jarvis workflow list`, `jarvis routine list`, and free English + Urdu `jarvis say`.
+  - Desktop frontend built (`desktop/dist`). Native Tauri bundle could not be completed here: Linux `gdk-3.0`/WebKit dev libraries need sudo. The exact apt/brew/Windows prerequisites are in `docs/USAGE.md`.
+  - No API keys were added; premium voice and headless metered mode remain opt-in.
+
 ### 2026-11-29 — Complete implementation pass (core orchestration and all remaining layers)
 - **Requested:** begin implementing the project completely, using all prior research and decisions.
 - **Changed:**
