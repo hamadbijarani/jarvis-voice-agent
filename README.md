@@ -35,10 +35,15 @@ This repository currently contains the **implementation skeleton**: configuratio
 | Safety / policy / approvals | Done |
 | Autonomy / behaviour learning | Scaffolded (Phase 5.5) |
 | Cost guard / free-first routing | Scaffolded (Phase 5.5) |
+| Desktop app (Tauri 2 + React/TS) | Scaffolded (Phase 5.6, not built) |
 | Memory (SQLite FTS5) | Done |
 | Bridge (loopback HTTP) | Scaffolded |
 | CLI | Done |
 | Tests | Not written / not run (per request) |
+
+## Desktop app
+
+A **Tauri 2** desktop shell for Windows, macOS and Linux lives in [`desktop/`](desktop/README.md). It provides first-run login, an AI setup wizard that streams a plan from the Claude Code CLI, and a chat/voice window that talks to the loopback bridge. Pointer/keyboard control is delegated to an MCP server (`open-computer-use` by default, Microsoft Hybrid Computer Use optional) — see [`docs/DESKTOP_APP.md`](docs/DESKTOP_APP.md).
 
 ## Core requirements (non-negotiable)
 

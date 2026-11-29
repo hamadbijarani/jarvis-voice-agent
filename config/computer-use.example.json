@@ -1,0 +1,32 @@
+{
+  "provider": "open-computer-use",
+  "providers": {
+    "open-computer-use": {
+      "command": "open-computer-use",
+      "args": ["mcp"],
+      "install": "npm i -g @opensymph/open-computer-use && ocu doctor",
+      "connect": {
+        "claude_code": "ocu install-claude-mcp",
+        "opencode": "ocu install-opencode-mcp"
+      },
+      "tools": [
+        "list_apps", "get_app_state", "click", "perform_secondary_action",
+        "scroll", "drag", "type_text", "press_key", "set_value",
+        "list_windows", "get_window", "get_window_state", "launch_app", "activate_window"
+      ],
+      "notes": "Accessibility-first. macOS needs Accessibility + Screen Recording once; Windows/Linux work in a signed-in desktop."
+    },
+    "hybrid-computer-use": {
+      "command": "<path-to>/artifacts/computer-use",
+      "args": ["mcp"],
+      "tools": ["AX", "GUI"],
+      "notes": "Opt-in upgrade. Verified live-target checks; stale GUI batches are rejected. Build with make build-local|build-macos|build-windows."
+    }
+  },
+  "policy": {
+    "gui_click": "ask",
+    "gui_type": "ask",
+    "screenshot": "allow",
+    "note": "All pointer/keyboard actions are high risk in autonomy.controller and always require spoken confirmation."
+  }
+}

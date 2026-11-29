@@ -18,6 +18,8 @@ Date: 2026-11-29. Scope: English and Urdu only. No Hindi.
 | Grounding | No celebrity voice cloning, no movie audio, no Marvel affiliation claims | Legal + provider policy constraint. |
 | **Autonomy** | Learn from a decision log; ask once, then act silently for known low/medium-risk actions; always ask for high risk | User requires **minimal user interaction**; see `docs/AUTONOMY.md` |
 | **Cost** | `free-first` default (local STT, free edge-tts/Kokoro, hook mode) with a hard daily budget; premium is opt-in | User requires **minimum or zero cost**; no key needed to start |
+| **Desktop shell** | **Tauri 2** (Rust core + web UI), Python voice sidecar, computer-use delegated to MCP | One binary set for Windows/macOS/Linux; small, capability-scoped, local-first (see `docs/DESKTOP_APP.md`) |
+| **Computer use** | `open-computer-use` MCP default; Microsoft Hybrid Computer Use opt-in | Cross-platform pointer/keyboard/screen without reimplementing OS input in the app |
 
 ## 1. Architecture
 
@@ -43,7 +45,9 @@ state:         SQLite FTS5 memory + decisions.jsonl + cost-ledger.jsonl + Markdo
 ```
 README.md
 IMPLEMENTATION_PLAN.md
-docs/ARCHITECTURE.md  VOICE.md  SECURITY.md  SETUP.md  AUTONOMY.md
+docs/ARCHITECTURE.md  VOICE.md  SECURITY.md  SETUP.md  AUTONOMY.md  DESKTOP_APP.md
+desktop/ (Tauri 2 + React/TS shell)
+config/computer-use.example.json  config/setup-prompt.md
 config/jarvis.example.json
 config/voice.example.json
 config/opencode.example.jsonc
@@ -58,6 +62,7 @@ src/jarvis/
   cost/      budget.py
   memory/    store.py
   bridge/    server.py
+  setup/     wizard.py
 data/.gitkeep  logs/.gitkeep
 tests/README.md
 ```
@@ -120,6 +125,18 @@ tests/README.md
 - [ ] Native en + ur listening test of the free tier before any premium spend.
 
 **Acceptance:** cold start needs no API key and spends nothing; routine approved actions stop asking; high-risk actions always ask; the daily limit is never silently exceeded.
+
+### Phase 5.6 — Desktop shell (in progress)
+- [x] Framework decision: Tauri 2 + React/TS, Rust core, Python sidecar, MCP computer use (`docs/DESKTOP_APP.md`).
+- [x] Tauri core scaffold: platform/CLI detection, terminal login launcher, streaming setup agent, scoped capabilities.
+- [x] Frontend: login screen → AI setup wizard → main chat/HUD.
+- [x] `config/computer-use.example.json` with `open-computer-use` default and HCU opt-in.
+- [x] Shared first-run setup prompt used by both Rust and Python (`config/setup-prompt.md`, `src/jarvis/setup/`).
+- [ ] Install/build Tauri app and test on Windows, macOS, Linux (needs real machines or CI).
+- [ ] Apply proposed config from the wizard with one click; install computer-use MCP with consent.
+- [ ] Register global hotkey and system tray; bundle the Python sidecar.
+
+**Acceptance:** one installer per OS; cold start shows login, setup streams a plan, and the chat window reaches the loopback bridge without exposing raw shell to the WebView.
 
 ### Phase 6 — Memory, proactivity, evaluation
 - [ ] Three-tier memory: context (rolling), daily (log), core (facts).

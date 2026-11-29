@@ -15,6 +15,22 @@ Format used for each entry:
 
 ## [Unreleased]
 
+### 2026-11-29 — Cross-platform desktop app researched and scaffolded
+- **Requested:** check whether a framework/tool can provide a desktop app for Windows, Linux and macOS with filesystem, pointing-device/keyboard, input/output and MCP support; continue implementing it; minimum version logs in first and configures itself with an AI model via CLI/terminal.
+- **Changed:**
+  - `docs/DESKTOP_APP.md` — new: framework comparison, chosen stack, computer-use MCP comparison, platform permission matrix, first-run login/setup flow, safety rules.
+  - `desktop/` — new Tauri 2 + React/TS scaffold: `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `src-tauri/{Cargo.toml,build.rs,tauri.conf.json,capabilities/default.json,src/main.rs,src/lib.rs}`, `src/{main.tsx,App.tsx,styles.css,lib/tauri.ts,lib/bridge.ts,components/LoginScreen.tsx,SetupWizard.tsx,ChatPanel.tsx}`, `desktop/README.md`.
+  - Rust commands: `platform`, `detect_clis`, `bridge_url`, `open_login_terminal` (real terminal per OS), `start_setup` (streams `claude -p` plan-mode output as Tauri events), `reset_setup_state`.
+  - `config/setup-prompt.md` — new shared first-run setup prompt, embedded in Rust and read by Python.
+  - `config/computer-use.example.json` — new: `open-computer-use` default, Microsoft Hybrid Computer Use opt-in, policy notes.
+  - `src/jarvis/setup/` — new: reusable Python setup agent (`run_setup`, `parse_plan`, consent-gated `apply_plan`).
+  - `IMPLEMENTATION_PLAN.md`, `README.md`, `.gitignore` — updated.
+- **Notes:**
+  - Tauri 2 chosen over Electron: native WebView, small binary, capabilities-scoped permissions, global shortcut on all three OSes.
+  - Pointer/keyboard is **not** implemented in the app: it is an MCP tool, gated as high-risk by `autonomy.controller`.
+  - Interactive login opens a real terminal (a WebView cannot complete it); setup runs in plan mode and nothing is applied without user confirmation.
+  - No `npm install`, `cargo build`, or `tauri build` was executed.
+
 ### 2026-11-29 — Autonomy and zero-cost requirements added
 - **Requested:** keep everything working with minimal user interaction (learn user behaviour and decide accordingly) and with minimum or zero cost/money.
 - **Changed:**
