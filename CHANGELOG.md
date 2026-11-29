@@ -15,6 +15,15 @@ Format used for each entry:
 
 ## [Unreleased]
 
+### 2026-11-29 — Found the real cause of the `libEGL` crash: snap terminal environment
+- **Requested:** the previous fix did not work; debug and solve the launch failure again.
+- **Root cause:** the user's terminal is snap-installed Alacritty (`/snap/alacritty/185`). Snap exports `LIBGL_DRIVERS_PATH=/snap/alacritty/185/usr/lib/x86_64-linux-gnu/dri` (and `LD_LIBRARY_PATH`/`LIBVA_DRIVERS_PATH`) to every child shell. Mesa's system EGL loader then loads snap's newer DRI drivers with a mismatched `DRI_Mesa` ABI and aborts. Reproduced exactly: setting only `LIBGL_DRIVERS_PATH` to the snap path yields `libEGL fatal: did not find extension DRI_Mesa version 1` with exit 1; clearing it makes the app run. `LIBGL_ALWAYS_SOFTWARE=1` cannot help because the driver path is still poisoned.
+- **Changed:**
+  - `desktop/src-tauri/src/main.rs` — on Linux, remove `LIBGL_DRIVERS_PATH`/`LIBVA_DRIVERS_PATH` when they point into `/snap/`, before Tauri/WebKit starts. `JARVIS_KEEP_ENV=1` opts out.
+  - `desktop/launch.sh` — strips the same snap variables before launching.
+  - `docs/USAGE.md` — replaced the earlier speculative EGL explanation with the verified snap-terminal cause and three ordered fixes.
+- **Notes:** the earlier DMABuf hypothesis was a contributing EGL path but not the cause here; that guard is kept as a harmless extra safeguard. All bundles rebuilt and verified against a simulated snap environment.
+
 ### 2026-11-29 — Fixed the Linux `libEGL` / Mesa launch crash
 - **Requested:** debug and solve the desktop launch failure `libEGL fatal: did not find extension DRI_Mesa version 1`.
 - **Root cause:** WebKitGTK probes a surfaceless EGL display at startup for its DMABuf renderer. Packaged builds (AppImage/snap) can load an EGL loader whose DRI driver ABI disagrees with the system Mesa drivers, and WebKit aborts. This machine has system Mesa 23.2.1 plus newer Flatpak Mesa runtimes, so the mismatch is possible. Reproduced locally by breaking the DRI driver path.

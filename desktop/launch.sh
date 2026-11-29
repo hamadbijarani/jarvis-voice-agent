@@ -8,7 +8,17 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Bypass WebKitGTK's surfaceless-EGL probe (the "DRI_Mesa version 1" crash).
+# Snap terminals export LIBGL_DRIVERS_PATH pointing at their own Mesa drivers.
+# The system EGL loader cannot use those (DRI_Mesa ABI mismatch), so drop them.
+if [ -z "${JARVIS_KEEP_ENV:-}" ]; then
+  for key in LIBGL_DRIVERS_PATH LIBVA_DRIVERS_PATH; do
+    case "${!key:-}" in
+      *"/snap/"*) unset "$key" ;;
+    esac
+  done
+fi
+
+# Bypass WebKitGTK's surfaceless-EGL probe (an additional EGL failure path).
 export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
 
 pick_binary() {
