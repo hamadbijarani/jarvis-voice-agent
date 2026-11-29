@@ -4,7 +4,7 @@
 
 - Python 3.12+
 - Node.js 22+ (for OpenCode / ACP)
-- Claude Code installed and logged in, **or** OpenCode installed
+- At least one registered agent CLI installed (Claude Code, OpenCode, Codex CLI, Gemini CLI, Hermes or Goose) and signed in; see `config/agents.example.json`
 - microphone + speakers (headphones recommended for barge-in)
 - ElevenLabs account for the designed voice
 

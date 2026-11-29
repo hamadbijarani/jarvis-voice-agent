@@ -6,9 +6,9 @@ import {
   startSetup,
 } from "../lib/tauri";
 
-type Props = { onDone: () => void };
+type Props = { agentId: string; onDone: () => void };
 
-export default function SetupWizard({ onDone }: Props) {
+export default function SetupWizard({ agentId, onDone }: Props) {
   const [lines, setLines] = useState<string[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
@@ -16,7 +16,11 @@ export default function SetupWizard({ onDone }: Props) {
   useEffect(() => {
     let alive = true;
     onSetupLine((line) => alive && setLines((prev) => [...prev, line]));
-    onSetupDone(() => alive && setRunning(false));
+    onSetupDone(() => {
+      if (!alive) return;
+      setRunning(false);
+      resetSetupState().catch(() => undefined);
+    });
     return () => {
       alive = false;
     };
@@ -26,9 +30,11 @@ export default function SetupWizard({ onDone }: Props) {
     try {
       setError("");
       setRunning(true);
-      setLines(["Initialising setup agent (plan mode — nothing is applied automatically)…"]);
+      setLines([
+        `Starting setup agent: ${agentId} (plan mode — nothing is applied automatically)…`,
+      ]);
       await resetSetupState();
-      await startSetup();
+      await startSetup(agentId);
     } catch (e) {
       setError(String(e));
       setRunning(false);
@@ -39,9 +45,9 @@ export default function SetupWizard({ onDone }: Props) {
     <main className="screen">
       <h1>System configuration</h1>
       <p className="hint">
-        The setup agent inspects this machine and proposes a zero-cost English + Urdu
-        configuration. It runs in plan mode: every install and file change is listed
-        for your approval and is not applied until you confirm it.
+        The {agentId} agent inspects this machine and proposes a zero-cost
+        English + Urdu configuration. It runs in plan mode: every install and
+        file change is listed for your approval and is not applied automatically.
       </p>
 
       <div className="card">
@@ -59,7 +65,7 @@ export default function SetupWizard({ onDone }: Props) {
           Finish setup &amp; open JARVIS
         </button>
         <span className="hint">
-          Later: apply proposed config files and install the computer-use MCP with one click.
+          Later: apply proposed config and install the computer-use MCP with one click.
         </span>
       </div>
     </main>

@@ -15,6 +15,21 @@ Format used for each entry:
 
 ## [Unreleased]
 
+### 2026-11-29 — Provider-neutral agent login and setup
+- **Requested:** the desktop app must work with any AI agent (Claude Code, OpenCode, Codex, Gemini CLI and so on), not just `claude login`.
+- **Changed:**
+  - `config/agents.example.json` — new registry of agent CLIs: binary, login command, status command, headless arguments (with `{PROMPT}` placeholder), ACP command and a human login hint. Includes Claude Code, OpenCode, Codex CLI, Gemini CLI, Hermes and Goose; extensible.
+  - `desktop/src-tauri/src/lib.rs` — replaced Claude-only commands with `list_agents`, `default_agent`, `open_login_terminal(agent_id)` and `start_setup(agent_id, …)`. Terminal launcher is per-OS and per-agent; setup uses the selected agent's headless flags and streams output as before.
+  - `desktop/src/lib/tauri.ts`, `desktop/src/App.tsx`, `desktop/src/components/LoginScreen.tsx`, `desktop/src/components/SetupWizard.tsx` — agent picker, detected/not-installed status, login hint, selected agent passed into setup.
+  - `config/setup-prompt.md` — rewritten to be vendor-neutral and to use the selected agent's own auth status command.
+  - `src/jarvis/setup/wizard.py` — reads the same registry, builds headless args per agent; same prompt shared with Rust.
+  - `config/jarvis.example.json` — added `agents` section (registry, default, supported list).
+  - `docs/DESKTOP_APP.md`, `docs/SETUP.md`, `README.md` — updated first-run flow and supported-agent table.
+- **Notes:**
+  - Auth modes verified: Claude `login`, OpenCode `auth login`, Codex `login` / `--with-api-key`, Gemini CLI signs in inside its TUI.
+  - Login always opens a real terminal; WebViews cannot complete interactive OAuth.
+  - No installs, builds or tests were run; headless flags should be verified against each installed CLI version.
+
 ### 2026-11-29 — Cross-platform desktop app researched and scaffolded
 - **Requested:** check whether a framework/tool can provide a desktop app for Windows, Linux and macOS with filesystem, pointing-device/keyboard, input/output and MCP support; continue implementing it; minimum version logs in first and configures itself with an AI model via CLI/terminal.
 - **Changed:**

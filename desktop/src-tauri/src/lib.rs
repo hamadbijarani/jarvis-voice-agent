@@ -1,19 +1,109 @@
-//! Tauri 2 core for JARVIS.
+//! Tauri 2 core for JARVIS — provider-neutral by design.
 //!
-//! The frontend never gets raw shell access: it calls these narrow commands.
-//! The agent engine and the voice sidecar are separate processes; computer use
-//! is delegated to an MCP server, not implemented in this crate.
+//! The frontend never gets raw shell access: it calls narrow commands.
+//! The selected agent CLI can be Claude Code, OpenCode, Codex, Gemini CLI or
+//! any other CLI added to `config/agents.example.json`. Authentication always
+//! happens in a real terminal, never inside the WebView. Computer use is an
+//! MCP concern, not a crate concern.
 
-use std::{collections::HashMap, process::Command, sync::Mutex};
+use std::{process::Command, sync::Mutex};
 
+use serde::Deserialize;
 use tauri::{Emitter, State};
 
-/// Shared setup instructions, kept in one place so Python and Rust agree.
 const SETUP_PROMPT: &str = include_str!("../../../config/setup-prompt.md");
+const AGENTS_JSON: &str = include_str!("../../../config/agents.example.json");
+
+#[derive(Debug, Clone, Deserialize)]
+struct Agent {
+    id: String,
+    name: String,
+    binary: String,
+    #[serde(default)]
+    login: Vec<String>,
+    #[serde(default)]
+    status: Vec<String>,
+    #[serde(default)]
+    headless: Vec<String>,
+    #[serde(default)]
+    acp: Vec<String>,
+    #[serde(default)]
+    login_hint: String,
+}
+
+#[derive(Debug, Deserialize)]
+struct AgentRegistry {
+    default: String,
+    agents: Vec<Agent>,
+}
 
 #[derive(Default)]
 struct SetupState {
     running: Mutex<bool>,
+}
+
+fn registry() -> AgentRegistry {
+    serde_json::from_str(AGENTS_JSON).expect("invalid agent registry")
+}
+
+fn find_agent(id: &str) -> Result<Agent, String> {
+    registry()
+        .agents
+        .into_iter()
+        .find(|a| a.id == id)
+        .ok_or_else(|| format!("Unknown agent: {id}"))
+}
+
+fn binary_exists(binary: &str) -> bool {
+    let finder = if cfg!(windows) { "where" } else { "which" };
+    Command::new(finder)
+        .arg(binary)
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
+}
+
+fn spawn_in_terminal(binary: &str, args: &[String]) -> Result<(), String> {
+    if cfg!(target_os = "windows") {
+        let mut line = binary.to_string();
+        for arg in args {
+            line.push(' ');
+            line.push_str(arg);
+        }
+        Command::new("cmd")
+            .args(["/C", "start", "", &line])
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    } else if cfg!(target_os = "macos") {
+        let line = format!("{} {}", binary, args.join(" "))
+            .replace('\\', "\\\\")
+            .replace('"', "\\\"");
+        let script = format!("tell application \"Terminal\" to do script \"{line}\"");
+        Command::new("osascript")
+            .args(["-e", &script])
+            .spawn()
+            .map_err(|e| e.to_string())?;
+    } else {
+        let candidates: [(&str, &[&str]); 4] = [
+            ("x-terminal-emulator", &["-e"]),
+            ("gnome-terminal", &["--"]),
+            ("konsole", &["-e"]),
+            ("xfce4-terminal", &["-e"]),
+        ];
+        let mut started = false;
+        for (emulator, prefix) in candidates {
+            let mut cmd = Command::new(emulator);
+            cmd.args(prefix).arg(binary).args(args);
+            if cmd.spawn().is_ok() {
+                started = true;
+                break;
+            }
+        }
+        if !started {
+            return Err("No terminal emulator found; run the login command manually".into());
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -22,68 +112,53 @@ fn platform() -> String {
 }
 
 #[tauri::command]
-fn detect_clis() -> HashMap<String, bool> {
-    let finder = if cfg!(windows) { "where" } else { "which" };
-    let mut result = HashMap::new();
-    for name in ["claude", "opencode", "python3", "node", "npm", "open-computer-use"] {
-        let found = Command::new(finder)
-            .arg(name)
-            .output()
-            .map(|o| o.status.success())
-            .unwrap_or(false);
-        result.insert(name.to_string(), found);
-    }
-    result
-}
-
-#[tauri::command]
 fn bridge_url() -> String {
     "http://127.0.0.1:8787".to_string()
 }
 
-/// Interactive authentication cannot be completed inside a WebView. Open a
-/// real terminal so the user can log in with their existing CLI account.
 #[tauri::command]
-fn open_login_terminal() -> Result<(), String> {
-    if cfg!(target_os = "windows") {
-        Command::new("cmd")
-            .args(["/C", "start", "", "claude", "login"])
-            .spawn()
-            .map_err(|e| e.to_string())?;
-    } else if cfg!(target_os = "macos") {
-        Command::new("osascript")
-            .args([
-                "-e",
-                "tell application \"Terminal\" to do script \"claude login\"",
-            ])
-            .spawn()
-            .map_err(|e| e.to_string())?;
-    } else {
-        let candidates = [
-            ("x-terminal-emulator", vec!["-e", "claude login"]),
-            ("gnome-terminal", vec!["--", "claude", "login"]),
-            ("konsole", vec!["-e", "claude login"]),
-            ("xfce4-terminal", vec!["-e", "claude login"]),
-        ];
-        let mut started = false;
-        for (bin, args) in candidates {
-            if Command::new(bin).args(args).spawn().is_ok() {
-                started = true;
-                break;
-            }
-        }
-        if !started {
-            return Err("No terminal emulator found; run `claude login` in a terminal".into());
-        }
-    }
-    Ok(())
+fn list_agents() -> Vec<serde_json::Value> {
+    registry()
+        .agents
+        .into_iter()
+        .map(|a| {
+            serde_json::json!({
+                "id": a.id,
+                "name": a.name,
+                "binary": a.binary,
+                "detected": binary_exists(&a.binary),
+                "login": a.login,
+                "login_hint": a.login_hint,
+                "acp": !a.acp.is_empty(),
+            })
+        })
+        .collect()
 }
 
-/// Run the first-run setup agent in plan mode. Every stdout line is streamed
-/// to the UI as a Tauri event. The agent proposes changes; the Rust side never
-/// applies them without an explicit user action.
 #[tauri::command]
-async fn start_setup(app: tauri::AppHandle, state: State<'_, SetupState>) -> Result<(), String> {
+fn default_agent() -> String {
+    registry().default
+}
+
+#[tauri::command]
+fn open_login_terminal(agent_id: String) -> Result<(), String> {
+    let agent = find_agent(&agent_id)?;
+    if agent.login.is_empty() {
+        // Agents such as Gemini CLI authenticate inside their own TUI.
+        return spawn_in_terminal(&agent.binary, &[]);
+    }
+    spawn_in_terminal(&agent.binary, &agent.login)
+}
+
+/// Run first-run setup with the selected agent's headless mode. Every output
+/// line is streamed to the UI. The agent runs in plan mode and never applies
+/// changes itself.
+#[tauri::command]
+async fn start_setup(
+    app: tauri::AppHandle,
+    state: State<'_, SetupState>,
+    agent_id: String,
+) -> Result<(), String> {
     {
         let mut running = state.running.lock().map_err(|e| e.to_string())?;
         if *running {
@@ -92,19 +167,29 @@ async fn start_setup(app: tauri::AppHandle, state: State<'_, SetupState>) -> Res
         *running = true;
     }
 
-    let mut child = Command::new("claude")
-        .args([
-            "-p",
-            SETUP_PROMPT,
-            "--output-format",
-            "stream-json",
-            "--permission-mode",
-            "plan",
-        ])
+    let agent = find_agent(&agent_id)?;
+    let args: Vec<String> = if agent.headless.is_empty() {
+        vec![SETUP_PROMPT.to_string()]
+    } else {
+        agent
+            .headless
+            .iter()
+            .map(|a| {
+                if a == "{PROMPT}" {
+                    SETUP_PROMPT.to_string()
+                } else {
+                    a.clone()
+                }
+            })
+            .collect()
+    };
+
+    let mut child = Command::new(&agent.binary)
+        .args(&args)
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .spawn()
-        .map_err(|e| format!("Could not start Claude Code CLI: {e}"))?;
+        .map_err(|e| format!("Could not start {}: {e}", agent.binary))?;
 
     let stdout = child.stdout.take().ok_or("No setup agent output")?;
     std::thread::spawn(move || {
@@ -114,13 +199,9 @@ async fn start_setup(app: tauri::AppHandle, state: State<'_, SetupState>) -> Res
         }
         let _ = app.emit("setup://done", ());
     });
-
-    // Clear the flag when the process exits.
     std::thread::spawn(move || {
         let _ = child.wait();
     });
-    // The UI re-enables the button on setup://done, so release the flag there
-    // on the next call via a small delay-free reset command.
     Ok(())
 }
 
@@ -139,8 +220,9 @@ pub fn run() {
         .manage(SetupState::default())
         .invoke_handler(tauri::generate_handler![
             platform,
-            detect_clis,
             bridge_url,
+            list_agents,
+            default_agent,
             open_login_terminal,
             start_setup,
             reset_setup_state

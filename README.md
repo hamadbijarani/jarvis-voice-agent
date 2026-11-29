@@ -43,7 +43,7 @@ This repository currently contains the **implementation skeleton**: configuratio
 
 ## Desktop app
 
-A **Tauri 2** desktop shell for Windows, macOS and Linux lives in [`desktop/`](desktop/README.md). It provides first-run login, an AI setup wizard that streams a plan from the Claude Code CLI, and a chat/voice window that talks to the loopback bridge. Pointer/keyboard control is delegated to an MCP server (`open-computer-use` by default, Microsoft Hybrid Computer Use optional) — see [`docs/DESKTOP_APP.md`](docs/DESKTOP_APP.md).
+A **Tauri 2** desktop shell for Windows, macOS and Linux lives in [`desktop/`](desktop/README.md). It provides provider-neutral first-run login (**any** registered agent CLI: Claude Code, OpenCode, Codex, Gemini CLI, Hermes, Goose…), an AI setup wizard that streams a plan from the selected agent, and a chat/voice window that talks to the loopback bridge. Pointer/keyboard control is delegated to an MCP server (`open-computer-use` by default, Microsoft Hybrid Computer Use optional) — see [`docs/DESKTOP_APP.md`](docs/DESKTOP_APP.md).
 
 ## Core requirements (non-negotiable)
 

@@ -1,0 +1,66 @@
+{
+  "default": "claude_code",
+  "agents": [
+    {
+      "id": "claude_code",
+      "name": "Claude Code",
+      "binary": "claude",
+      "login": ["login"],
+      "status": ["--version"],
+      "headless": ["-p", "{PROMPT}", "--output-format", "stream-json", "--permission-mode", "plan"],
+      "acp": ["claude-code-acp"],
+      "login_hint": "Interactive account login in a terminal. API key auth is also supported."
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "binary": "opencode",
+      "login": ["auth", "login"],
+      "status": ["auth", "list"],
+      "headless": ["run", "{PROMPT}"],
+      "acp": ["opencode", "acp"],
+      "login_hint": "Provider picker: Anthropic, OpenAI, Gemini, local models and more."
+    },
+    {
+      "id": "codex",
+      "name": "Codex CLI",
+      "binary": "codex",
+      "login": ["login"],
+      "status": ["login", "status"],
+      "headless": ["exec", "--json", "{PROMPT}"],
+      "acp": ["codex-acp"],
+      "login_hint": "Browser sign-in with ChatGPT, or `codex login --with-api-key` for API-key billing."
+    },
+    {
+      "id": "gemini_cli",
+      "name": "Gemini CLI",
+      "binary": "gemini",
+      "login": [],
+      "status": ["--version"],
+      "headless": ["-p", "{PROMPT}", "--output-format", "json"],
+      "acp": ["gemini", "--acp"],
+      "login_hint": "Run `gemini` in the terminal, then choose Sign in with Google / API key / Vertex AI in its TUI."
+    },
+    {
+      "id": "hermes",
+      "name": "Hermes Agent",
+      "binary": "hermes",
+      "login": ["login"],
+      "status": ["--version"],
+      "headless": ["-p", "{PROMPT}"],
+      "acp": ["hermes", "acp"],
+      "login_hint": "Follow the CLI's own login flow; provider-agnostic."
+    },
+    {
+      "id": "goose",
+      "name": "Goose",
+      "binary": "goose",
+      "login": [],
+      "status": ["--version"],
+      "headless": ["run", "-i", "{PROMPT}"],
+      "acp": [],
+      "login_hint": "Configure a provider with `goose configure` in the terminal."
+    }
+  ],
+  "notes": "Add any CLI by appending an entry. Headless flags vary by version; verify with `<binary> --help`. Login commands that need interaction always open a real terminal."
+}

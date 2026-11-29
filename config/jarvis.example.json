@@ -26,6 +26,12 @@
     "file_roots": ["~/.jarvis/workspace"],
     "denied_paths": ["~/.ssh", "~/.claude", ".env"]
   },
+  "agents": {
+    "registry": "config/agents.json",
+    "default": "claude_code",
+    "supported": ["claude_code", "opencode", "codex", "gemini_cli", "hermes", "goose"],
+    "note": "Any CLI can be added to config/agents.example.json with its login, status, headless and ACP commands."
+  },
   "safety": {
     "default_effect": "deny",
     "workspace_only": true,

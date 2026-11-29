@@ -39,8 +39,21 @@ We do **not** implement OS-level input in the app. The agent uses an **MCP serve
 
 ## 3. Minimum version — first-run flow
 
-1. **Welcome / login** — detect platform and installed CLIs (`claude`, `opencode`). User clicks "Log in with Claude Code" → app opens a real terminal running `claude login` (interactive auth cannot be faked in a WebView), or supplies an API key stored in the OS keychain (Phase 2).
-2. **AI setup** — app starts a setup agent (`claude -p` with a fixed prompt) that inspects the machine, proposes a plan, and streams every step into the wizard UI via Tauri events.
+1. **Welcome / login** — detect platform and all registered agent CLIs. The user picks **any** supported agent; the app opens a real terminal with that agent's own login command (interactive auth cannot be faked in a WebView). API-key flows also happen in the terminal, never in chat.
+2. **AI setup** — the app starts the selected agent's headless mode with a shared setup prompt, inspects the machine, proposes a plan, and streams every step into the wizard UI via Tauri events.
+
+### Supported agent CLIs (from `config/agents.example.json`)
+
+| Agent | Login command | Headless mode | Notes |
+|---|---|---|---|
+| Claude Code | `claude login` | `claude -p …` | Account login or API key |
+| OpenCode | `opencode auth login` | `opencode run …` | Provider picker: Anthropic, OpenAI, Gemini, local models |
+| Codex CLI | `codex login` | `codex exec --json …` | Browser ChatGPT sign-in or `codex login --with-api-key` |
+| Gemini CLI | sign in inside `gemini` TUI | `gemini -p …` | Google account / API key / Vertex AI |
+| Hermes Agent | `hermes login` | `hermes -p …` | Provider-agnostic |
+| Goose | `goose configure` | `goose run -i …` | Provider configured in terminal |
+
+Add another CLI by appending an entry with its `binary`, `login`, `status`, `headless` and optional `acp` commands. Headless flags vary by version — verify with `<binary> --help`.
 3. **Consent** — the agent may propose installs/config changes, but nothing is applied until the user clicks "Apply". This preserves the low-interaction goal without silent system changes.
 4. **Voice check** — one spoken line in English and one in Urdu using the free tier.
 5. **Main window** — chat + voice + status + cost/autonomy indicators.
