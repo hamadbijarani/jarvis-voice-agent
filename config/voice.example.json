@@ -1,0 +1,71 @@
+{
+  "default_language": "en",
+  "tts": {
+    "primary": "elevenlabs",
+    "fallback": {
+      "en": "kokoro",
+      "ur": "azure"
+    },
+    "elevenlabs": {
+      "model": "eleven_v4_turbo",
+      "voice_id_env": "ELEVENLABS_JARVIS_VOICE_ID",
+      "stability": 0.75,
+      "similarity": 0.8,
+      "languages": {
+        "en": "en",
+        "ur": "ur"
+      }
+    },
+    "kokoro": {
+      "endpoint": "http://127.0.0.1:8880/v1",
+      "en_voice": "bm_lewis",
+      "note": "British male, offline. No Urdu voice exists in Kokoro."
+    },
+    "azure": {
+      "region_env": "AZURE_SPEECH_REGION",
+      "key_env": "AZURE_SPEECH_KEY",
+      "ur_voice": "ur-PK-AsadNeural",
+      "note": "Offline fallback for Urdu only. Different identity from ElevenLabs."
+    }
+  },
+  "stt": {
+    "primary": "whisper",
+    "languages": {
+      "en": {
+        "engine": "faster-whisper",
+        "model": "large-v3-turbo",
+        "language": "en"
+      },
+      "ur": {
+        "engine": "faster-whisper",
+        "model": "large-v3-turbo",
+        "language": "ur",
+        "pin_language": true,
+        "fallback": "gemini",
+        "fallback_model": "gemini-2.5-pro"
+      }
+    },
+    "output_script": {
+      "ur": "urdu"
+    },
+    "evaluation": {
+      "confirm_fields": ["money", "medicine", "address", "time"],
+      "note": "Re-read these fields before acting."
+    }
+  },
+  "vad": {
+    "energy_threshold": 0.012,
+    "start_seconds": 0.2,
+    "stop_seconds": 1.0,
+    "half_duplex": true
+  },
+  "reply": {
+    "max_words": 60,
+    "style": "status-report",
+    "dry_wit": true
+  },
+  "design_prompts": {
+    "en": "Native British English (Modern Received Pronunciation, Standard Southern British). Male, 40-45. High quality. Persona: unfailingly composed digital butler. Emotion: calm, precise, dryly amused. Deep, resonant baritone-tenor with a narrow pitch range, non-rhotic RP clarity and crisp plosives. Measured, unhurried pacing; completes every sentence fully; minimal emotional inflection, with a trace of dry warmth on the final clause.",
+    "ur": "Use the same designed voice ID as English. Do not design a separate British-accented Urdu voice: Eleven v4 speaks fluent target-language while preserving voice identity."
+  }
+}

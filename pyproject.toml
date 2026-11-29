@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jarvis-voice-agent"
+version = "0.1.0"
+description = "JARVIS-inspired voice layer over Claude Code or OpenCode (English + Urdu)"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+voice = [
+  "faster-whisper>=1.0",
+  "sounddevice>=0.4",
+]
+engine = [
+  "claude-agent-sdk>=0.1",
+  "websockets>=12",
+]
+dev = [
+  "pytest>=8",
+]
+
+[project.scripts]
+jarvis = "jarvis.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

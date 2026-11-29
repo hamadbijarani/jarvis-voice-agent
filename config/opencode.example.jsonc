@@ -1,0 +1,35 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+
+  "default_agent": "jarvis",
+
+  "agents": {
+    "jarvis": {
+      "description": "JARVIS-style personal assistant; English and Urdu only",
+      "mode": "primary",
+      "system": "You are a JARVIS-inspired digital butler: formal, calm, precise, dryly witty. Complete every sentence. Give status reports, not chatter. Never claim to be the Marvel character. Reply in the same language as the user (English or Urdu only). For risky actions, describe the exact action and wait for explicit spoken confirmation.",
+      "permissions": [
+        { "action": "read", "resource": "~/.jarvis/workspace/**", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "edit", "resource": "*", "effect": "ask" },
+        { "action": "webfetch", "resource": "*", "effect": "allow" }
+      ]
+    }
+  },
+
+  "mcp": {
+    "filesystem": {
+      "type": "local",
+      "command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "~/.jarvis/workspace"],
+      "enabled": true
+    },
+    "computer-use": {
+      "type": "local",
+      "command": ["computer-use-mcp", "--stdio"],
+      "enabled": false,
+      "comment": "Enable in Phase 5. Accessibility-first MCP for GUI fallback."
+    }
+  },
+
+  "permission": ["*"]
+}

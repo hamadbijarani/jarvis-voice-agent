@@ -1,0 +1,58 @@
+{
+  "assistant": {
+    "name": "JARVIS",
+    "default_language": "en",
+    "wake_words": {
+      "en": "hey jarvis",
+      "ur": "jarvis"
+    },
+    "character": "JARVIS-inspired digital butler. Never claim to be the Marvel character."
+  },
+  "languages": {
+    "enabled": ["en", "ur"],
+    "auto_detect": true,
+    "output_script": {
+      "ur": "urdu"
+    }
+  },
+  "engine": {
+    "provider": "claude_code",
+    "mode": "headless",
+    "model": "claude-sonnet-4-5",
+    "permission_mode": "default",
+    "resume_last_session": true,
+    "workspace": "~/.jarvis/workspace",
+    "allowed_tools": ["Read", "Glob", "Grep", "WebFetch", "WebSearch"],
+    "file_roots": ["~/.jarvis/workspace"],
+    "denied_paths": ["~/.ssh", "~/.claude", ".env"]
+  },
+  "safety": {
+    "default_effect": "deny",
+    "workspace_only": true,
+    "spoken_approval": {
+      "enabled": true,
+      "timeout_seconds": 75,
+      "approve": ["yes", "haan", "jee", "bilkul"],
+      "details": ["details", "tafsilaat"],
+      "deny_phrase": "no"
+    },
+    "audit_log": "logs/audit.jsonl"
+  },
+  "memory": {
+    "path": "data/memory",
+    "db": "data/jarvis.db",
+    "tiers": ["context", "daily", "core"],
+    "recent_days": 2,
+    "summary_days": 13
+  },
+  "bridge": {
+    "host": "127.0.0.1",
+    "port": 8787,
+    "allowed_hosts": ["localhost", "127.0.0.1", "[::1]"],
+    "allowed_origins": ["http://localhost:5173", "http://127.0.0.1:5173"]
+  },
+  "fast_path": {
+    "enabled": true,
+    "examples": ["what time is it", "who are you", "open settings", "screenshot"]
+  }
+}
